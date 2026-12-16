@@ -1,0 +1,25 @@
+# Git hooks managed by lefthook (pinned in go.mod; installed by `make tools`).
+# Docs: https://lefthook.dev/configuration/
+# Skip once with: LEFTHOOK=0 git commit ...
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: fmt
+      glob: "*.go"
+      run: make fmt-check
+
+    - name: lint
+      glob: "*.go"
+      # golangci-lint analyses whole packages, so lint the module rather than
+      # individual staged files.
+      run: make lint
+
+    - name: mod-tidy
+      glob: "go.{mod,sum}"
+      run: go mod tidy -diff
+
+pre-push:
+  jobs:
+    - name: test
+      run: make test
