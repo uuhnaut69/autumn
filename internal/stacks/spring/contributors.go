@@ -13,6 +13,7 @@ import (
 func (s *Stack) contributors() []scaffold.Contributor[*config] {
 	return []scaffold.Contributor[*config]{
 		bootPlatform{},           // Boot plugin and starters
+		helpLinks{},              // Boot and build plugin docs → helpdoc facet
 		buildFile{},              // jvm.BuildSystem strategy renders build files and wrapper
 		sourceLayers{s.renderer}, // lang/<l>, config/<f>
 	}

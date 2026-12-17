@@ -4,6 +4,7 @@ package app
 
 import (
 	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
+	"github.com/uuhnaut69/autumn/internal/facets/helpdoc"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
 	"github.com/uuhnaut69/autumn/internal/stacks/spring"
 )
@@ -20,5 +21,6 @@ func New() (*scaffold.Generator, error) {
 	}
 	return scaffold.NewGenerator(registry,
 		gitignore.New(),
+		helpdoc.New(),
 	)
 }

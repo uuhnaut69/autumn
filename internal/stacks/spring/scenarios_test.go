@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
+	"github.com/uuhnaut69/autumn/internal/facets/helpdoc"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
 	"github.com/uuhnaut69/autumn/internal/scaffold/filetree"
 	"github.com/uuhnaut69/autumn/internal/scaffold/scaffoldtest"
@@ -13,7 +14,7 @@ import (
 
 // facets are the facets Spring contributes to, as the app registers them.
 func facets() []scaffold.Facet {
-	return []scaffold.Facet{gitignore.New()}
+	return []scaffold.Facet{gitignore.New(), helpdoc.New()}
 }
 
 // generate runs the Spring stack through the engine with the given flags
@@ -130,5 +131,19 @@ func TestDefaultProjectIgnoreFiles(t *testing.T) {
 	)
 	scaffoldtest.AssertContains(t, tree, ".gitattributes",
 		"/gradlew text eol=lf\n", "*.bat text eol=crlf\n", "*.jar binary\n",
+	)
+}
+
+func TestDefaultProjectHelp(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, nil)
+	scaffoldtest.AssertContains(t, tree, "HELP.md",
+		"# demo\n",
+		"## Reference documentation\n",
+		"- [Spring Boot 4.2.0 reference](https://docs.spring.io/spring-boot/4.2.0/index.html)\n",
+		"- [Spring Boot Gradle plugin](https://docs.spring.io/spring-boot/4.2.0/gradle-plugin/index.html)\n",
+		"- [Create an OCI image](https://docs.spring.io/spring-boot/4.2.0/gradle-plugin/packaging-oci-image.html)\n",
+		"- [Gradle user guide](https://docs.gradle.org/",
 	)
 }

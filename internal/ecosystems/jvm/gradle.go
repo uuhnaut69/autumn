@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
+	"github.com/uuhnaut69/autumn/internal/facets/helpdoc"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
 )
 
@@ -57,6 +58,8 @@ func (g gradle) Emit(_ context.Context, b *Build, p *scaffold.Project) error {
 		"!**/src/main/**/build/",
 		"!**/src/test/**/build/",
 	}})
+	helpdoc.AddLink(p, helpdoc.Additional, "Gradle user guide",
+		"https://docs.gradle.org/"+GradleVersion+"/userguide/userguide.html")
 	return renderLayers([]string{g.layer, "templates/gradle-common", "templates/wrapper/gradle"}, data, p)
 }
 

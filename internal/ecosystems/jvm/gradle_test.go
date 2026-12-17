@@ -6,6 +6,7 @@ import (
 
 	"github.com/uuhnaut69/autumn/internal/ecosystems/jvm"
 	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
+	"github.com/uuhnaut69/autumn/internal/facets/helpdoc"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
 	"github.com/uuhnaut69/autumn/internal/scaffold/scaffoldtest"
 )
@@ -117,4 +118,15 @@ func TestGradleContributesIgnoreRulesAndAttributes(t *testing.T) {
 	if got := scaffoldtest.Content(t, p.Tree, ".gitattributes"); got != "/gradlew text eol=lf\n*.bat text eol=crlf\n*.jar binary\n" {
 		t.Errorf(".gitattributes = %q", got)
 	}
+}
+
+func TestGradleLinksItsUserGuide(t *testing.T) {
+	t.Parallel()
+
+	p := emit(t, jvm.GradleKotlin, sampleBuild())
+	if err := helpdoc.New().Render(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	scaffoldtest.AssertContains(t, p.Tree, "HELP.md",
+		"[Gradle user guide](https://docs.gradle.org/"+jvm.GradleVersion+"/userguide/userguide.html)")
 }
