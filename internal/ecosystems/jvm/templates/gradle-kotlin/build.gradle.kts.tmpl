@@ -1,0 +1,37 @@
+plugins {
+{{- range .Plugins }}
+{{- if not .Version }}
+	{{ .ID }}
+{{- else }}
+	id("{{ .ID }}") version "{{ .Version }}"
+{{- end }}
+{{- end }}
+}
+
+group = "{{ .Group }}"
+version = "{{ .Version }}"
+{{- with .Description }}
+description = {{ kotlinString . }}
+{{- end }}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of({{ .JavaVersion }})
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+{{- range .Dependencies }}
+	{{ .Configuration }}("{{ .Notation }}")
+{{- end }}
+}
+{{- if .JUnitPlatform }}
+
+tasks.withType<Test> {
+	useJUnitPlatform()
+}
+{{- end }}
