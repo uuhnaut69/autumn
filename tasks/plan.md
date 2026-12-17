@@ -78,7 +78,7 @@ This is the ordered index.
 - [x] Task 2: `option`: schema, values, resolution, aggregated validation (M)
 - [x] Task 3: `render`: templates, FuncMap, layers, naming conventions (M)
 - [x] Task 4: scaffold core types: Stack, Registry, Project and Slot (S)
-- [ ] Task 5: generation flow: Facet, Contributor, Generator, fake stack (M)
+- [x] Task 5: generation flow: Facet, Contributor, Generator, fake stack (M)
 - [ ] Task 6: `write`: atomic materialization and dry-run listing (M)
 
 ### Checkpoint A: Engine works end to end with a fake stack; contracts frozen
