@@ -1,0 +1,7 @@
+{{- range $i, $s := . }}
+{{- if $i }}
+{{ end }}
+{{- "### " }}{{ $s.Title }} ###
+{{ range $s.Patterns }}{{ . }}
+{{ end }}
+{{- end -}}

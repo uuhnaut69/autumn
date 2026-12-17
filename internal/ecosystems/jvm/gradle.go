@@ -3,6 +3,7 @@ package jvm
 import (
 	"context"
 
+	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
 )
 
@@ -49,7 +50,14 @@ func (g gradle) Emit(_ context.Context, b *Build, p *scaffold.Project) error {
 			Notation:      notation,
 		})
 	}
-	return renderLayers([]string{g.layer, "templates/wrapper/gradle"}, data, p)
+	gitignore.Add(p, gitignore.Section{Title: "Gradle", Patterns: []string{
+		".gradle",
+		"build/",
+		"!gradle/wrapper/gradle-wrapper.jar",
+		"!**/src/main/**/build/",
+		"!**/src/test/**/build/",
+	}})
+	return renderLayers([]string{g.layer, "templates/gradle-common", "templates/wrapper/gradle"}, data, p)
 }
 
 func gradleConfiguration(s Scope) string {

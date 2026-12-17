@@ -4,11 +4,17 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
 	"github.com/uuhnaut69/autumn/internal/scaffold/filetree"
 	"github.com/uuhnaut69/autumn/internal/scaffold/scaffoldtest"
 	"github.com/uuhnaut69/autumn/internal/stacks/spring"
 )
+
+// facets are the facets Spring contributes to, as the app registers them.
+func facets() []scaffold.Facet {
+	return []scaffold.Facet{gitignore.New()}
+}
 
 // generate runs the Spring stack through the engine with the given flags
 // on top of name=demo.
@@ -22,7 +28,7 @@ func generate(t *testing.T, values map[string]any) *filetree.Tree {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, err := scaffold.NewGenerator(r)
+	g, err := scaffold.NewGenerator(r, facets()...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,4 +118,17 @@ func TestJavaVersionSetsTheToolchain(t *testing.T) {
 
 	tree := generate(t, map[string]any{"java-version": "21"})
 	scaffoldtest.AssertContains(t, tree, "build.gradle.kts", "JavaLanguageVersion.of(21)")
+}
+
+func TestDefaultProjectIgnoreFiles(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, nil)
+	scaffoldtest.AssertContains(t, tree, ".gitignore",
+		"### Gradle ###\n", "!gradle/wrapper/gradle-wrapper.jar\n",
+		"### IntelliJ IDEA ###\n", "### VS Code ###\n",
+	)
+	scaffoldtest.AssertContains(t, tree, ".gitattributes",
+		"/gradlew text eol=lf\n", "*.bat text eol=crlf\n", "*.jar binary\n",
+	)
 }

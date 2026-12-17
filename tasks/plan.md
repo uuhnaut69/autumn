@@ -101,7 +101,7 @@ This is the ordered index.
 - [x] Task 15: `spring` stack skeleton: descriptor, catalog, source layers (M)
 - [x] Task 16: `spring` build file: the default project is complete (S)
 - [x] Task 17: `make e2e` harness, with the default project building on JDK 25 (S)
-- [ ] Task 18: `gitignore` facet, with jvm and Spring opting in (M)
+- [x] Task 18: `gitignore` facet, with jvm and Spring opting in (M)
 - [ ] Task 19: `helpdoc` facet, with Spring's base HELP.md (M)
 
 ### Checkpoint C: `autumn new spring demo` builds (spec success criterion 1)

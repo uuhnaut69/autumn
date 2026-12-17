@@ -14,5 +14,5 @@ func TestConformance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	scaffoldtest.Run(t, s)
+	scaffoldtest.Run(t, s, facets()...)
 }

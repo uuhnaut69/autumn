@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/uuhnaut69/autumn/internal/ecosystems/jvm"
+	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
 	"github.com/uuhnaut69/autumn/internal/scaffold/scaffoldtest"
 )
@@ -99,5 +100,21 @@ func TestBuildSystemForUnknown(t *testing.T) {
 
 	if _, err := jvm.BuildSystemFor("ant"); err == nil {
 		t.Error("unknown build system accepted")
+	}
+}
+
+func TestGradleContributesIgnoreRulesAndAttributes(t *testing.T) {
+	t.Parallel()
+
+	p := emit(t, jvm.GradleKotlin, sampleBuild())
+	if err := gitignore.New().Render(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+	scaffoldtest.AssertContains(t, p.Tree, ".gitignore",
+		"### Gradle ###\n.gradle\nbuild/\n!gradle/wrapper/gradle-wrapper.jar\n",
+		"### IntelliJ IDEA ###",
+	)
+	if got := scaffoldtest.Content(t, p.Tree, ".gitattributes"); got != "/gradlew text eol=lf\n*.bat text eol=crlf\n*.jar binary\n" {
+		t.Errorf(".gitattributes = %q", got)
 	}
 }
