@@ -43,6 +43,9 @@ func (g gradle) Emit(_ context.Context, b *Build, p *scaffold.Project) error {
 		}
 		data.Plugins = append(data.Plugins, kotlinPlugins...)
 	}
+	if b.Packaging == "war" {
+		data.Plugins = append(data.Plugins, Plugin{ID: "war"})
+	}
 	data.Plugins = append(data.Plugins, b.Plugins()...)
 
 	deps := b.Dependencies()

@@ -39,6 +39,12 @@ var (
 		{name: "gradle-kotlin-kotlin", args: []string{"--language=kotlin"}, command: gradleBuild},
 		{name: "gradle-groovy-kotlin", args: []string{"--build=gradle-groovy", "--language=kotlin"}, command: gradleBuild},
 		{name: "maven-kotlin", args: []string{"--build=maven", "--language=kotlin"}, command: mavenBuild},
+		{name: "war-gradle-kotlin-java", args: []string{"--packaging=war"}, command: gradleBuild},
+		{name: "war-gradle-groovy-java", args: []string{"--packaging=war", "--build=gradle-groovy"}, command: gradleBuild},
+		{name: "war-maven-java", args: []string{"--packaging=war", "--build=maven"}, command: mavenBuild},
+		{name: "war-gradle-kotlin-kotlin", args: []string{"--packaging=war", "--language=kotlin"}, command: gradleBuild},
+		{name: "war-gradle-groovy-kotlin", args: []string{"--packaging=war", "--build=gradle-groovy", "--language=kotlin"}, command: gradleBuild},
+		{name: "war-maven-kotlin", args: []string{"--packaging=war", "--build=maven", "--language=kotlin"}, command: mavenBuild},
 	}
 )
 

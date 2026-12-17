@@ -64,6 +64,7 @@ func newConfig(in option.Values, c *catalog) (*config, error) {
 		Description: cfg.Description,
 		JavaVersion: cfg.JavaVersion,
 		Language:    lang.ID,
+		Packaging:   cfg.Packaging,
 	}
 	return cfg, nil
 }

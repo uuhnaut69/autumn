@@ -302,3 +302,56 @@ func TestKotlinCannotTargetUnsupportedJavaVersions(t *testing.T) {
 	// Java 27 stays available for Java projects.
 	generate(t, map[string]any{"java-version": "27"})
 }
+
+func TestWarPackaging(t *testing.T) {
+	t.Parallel()
+
+	for _, lang := range []string{"java", "kotlin"} {
+		for _, build := range []string{"gradle-kotlin", "gradle-groovy", "maven"} {
+			t.Run(build+"-"+lang, func(t *testing.T) {
+				t.Parallel()
+				src, ext := lang, map[string]string{"java": ".java", "kotlin": ".kt"}[lang]
+				initializer := "src/main/" + src + "/com/example/demo/ServletInitializer" + ext
+
+				war := generate(t, map[string]any{"packaging": "war", "build": build, "language": lang})
+				scaffoldtest.AssertPaths(t, war, []string{initializer}, nil)
+				scaffoldtest.AssertContains(t, war, initializer,
+					"package com.example.demo",
+					"SpringBootServletInitializer",
+					"application.sources(DemoApplication",
+				)
+				file, want := buildFileExpectations(build)
+				scaffoldtest.AssertContains(t, war, file, want...)
+
+				jar := generate(t, map[string]any{"build": build, "language": lang})
+				scaffoldtest.AssertPaths(t, jar, nil, []string{initializer})
+				scaffoldtest.AssertNotContains(t, jar, file, "tomcat-runtime", "spring-boot-starter-webmvc")
+			})
+		}
+	}
+}
+
+// buildFileExpectations returns the build file of a build system and what a
+// war build must contain in it.
+func buildFileExpectations(build string) (file string, want []string) {
+	switch build {
+	case "gradle-kotlin":
+		return "build.gradle.kts", []string{
+			"\twar\n",
+			`implementation("org.springframework.boot:spring-boot-starter-webmvc")`,
+			`providedRuntime("org.springframework.boot:spring-boot-starter-tomcat-runtime")`,
+		}
+	case "gradle-groovy":
+		return "build.gradle", []string{
+			"\tid 'war'\n",
+			"implementation 'org.springframework.boot:spring-boot-starter-webmvc'",
+			"providedRuntime 'org.springframework.boot:spring-boot-starter-tomcat-runtime'",
+		}
+	default:
+		return "pom.xml", []string{
+			"<packaging>war</packaging>",
+			"<artifactId>spring-boot-starter-webmvc</artifactId>",
+			"<artifactId>spring-boot-starter-tomcat-runtime</artifactId>\n\t\t\t<scope>provided</scope>",
+		}
+	}
+}

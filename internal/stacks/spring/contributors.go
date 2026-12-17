@@ -15,8 +15,9 @@ func (s *Stack) contributors() []scaffold.Contributor[*config] {
 		bootPlatform{},           // Boot plugin and starters
 		helpLinks{s.renderer},    // Boot and build plugin docs → helpdoc facet
 		kotlinSupport{},          // compiler plugins and libraries (Kotlin only)
+		warPackaging{},           // war packaging, web starter, provided Tomcat (war only)
 		buildFile{},              // jvm.BuildSystem strategy renders build files and wrapper
-		sourceLayers{s.renderer}, // lang/<l>, config/<f>
+		sourceLayers{s.renderer}, // lang/<l>, config/<f>, packaging/war/<l>
 	}
 }
 
@@ -38,6 +39,9 @@ func (c sourceLayers) Contribute(_ context.Context, cfg *config, p *scaffold.Pro
 	layers := []string{
 		"templates/lang/" + string(cfg.Language.ID),
 		"templates/config/" + cfg.ConfigFormat,
+	}
+	if cfg.Packaging == "war" {
+		layers = append(layers, "templates/packaging/war/"+string(cfg.Language.ID))
 	}
 	return c.r.Layers(templates, layers, cfg, p.Tree)
 }

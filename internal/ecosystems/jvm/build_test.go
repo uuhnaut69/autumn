@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/uuhnaut69/autumn/internal/ecosystems/jvm"
+	"github.com/uuhnaut69/autumn/internal/scaffold/scaffoldtest"
 )
 
 func coords(deps []jvm.Dependency) []string {
@@ -79,4 +80,21 @@ func TestScopeStrings(t *testing.T) {
 	if got := jvm.Scope(99).String(); got != "Scope(99)" {
 		t.Errorf("String() = %q", got)
 	}
+}
+
+func TestWarPackaging(t *testing.T) {
+	t.Parallel()
+
+	b := sampleBuild()
+	b.Packaging = "war"
+	scaffoldtest.AssertContains(t, emit(t, jvm.GradleKotlin, b).Tree, "build.gradle.kts", "plugins {\n\tjava\n\twar\n")
+	scaffoldtest.AssertContains(t, emit(t, jvm.GradleGroovy, b).Tree, "build.gradle", "plugins {\n\tid 'java'\n\tid 'war'\n")
+	pom := scaffoldtest.Content(t, emit(t, jvm.Maven, b).Tree, "pom.xml")
+	if got := scaffoldtest.XMLText(t, pom, "project/packaging"); got != "war" {
+		t.Errorf("packaging = %q", got)
+	}
+
+	jar := sampleBuild()
+	scaffoldtest.AssertNotContains(t, emit(t, jvm.GradleKotlin, jar).Tree, "build.gradle.kts", "\twar\n")
+	scaffoldtest.AssertNotContains(t, emit(t, jvm.Maven, jar).Tree, "pom.xml", "<packaging>")
 }

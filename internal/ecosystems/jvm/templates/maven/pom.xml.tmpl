@@ -13,6 +13,9 @@
 	<groupId>{{ .Group }}</groupId>
 	<artifactId>{{ .Artifact }}</artifactId>
 	<version>{{ .Version }}</version>
+{{- if eq .Packaging "war" }}
+	<packaging>war</packaging>
+{{- end }}
 {{- with .Name }}
 	<name>{{ xml . }}</name>
 {{- end }}

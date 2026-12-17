@@ -81,6 +81,8 @@ type Build struct {
 	Name, Description        string
 	JavaVersion              string
 	Language                 LanguageID
+	// Packaging is "jar" (or empty) or "war".
+	Packaging string
 	// JUnitPlatform runs tests on the JUnit Platform. Gradle builds then
 	// also get the platform launcher, whose version must be managed.
 	JUnitPlatform bool

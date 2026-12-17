@@ -62,7 +62,7 @@ func (s *Stack) Descriptor() scaffold.Descriptor {
 			{
 				ID: optionPackaging, Title: "Packaging", Description: "Packaging",
 				Kind: option.Enum, Default: "jar",
-				Choices: []option.Choice{{ID: "jar", Name: "Jar"}},
+				Choices: []option.Choice{{ID: "jar", Name: "Jar"}, {ID: "war", Name: "War"}},
 			},
 			{
 				ID: optionConfigFormat, Title: "Configuration", Description: "Configuration file format",
