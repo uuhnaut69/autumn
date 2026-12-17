@@ -1,6 +1,6 @@
 // Package write materializes a file tree on disk, all or nothing.
 //
-// A new target is written into a temporary sibling directory and renamed
+// A new target is written inside a temporary sibling directory and renamed
 // into place. An existing empty target is written in place, and every entry
 // created is removed again on failure. A non-empty target is refused. On any
 // error or cancellation the filesystem is left as it was found.
@@ -72,22 +72,22 @@ func writeTree(ctx context.Context, dir string, tree *filetree.Tree, hook func(i
 	return writeNew(ctx, dir, tree, hook)
 }
 
-// writeNew writes into a hidden temporary sibling, then renames it.
-func writeNew(ctx context.Context, dir string, tree *filetree.Tree, hook func(int) error) (err error) {
-	tmp, err := os.MkdirTemp(filepath.Dir(dir), "."+filepath.Base(dir)+".autumn-*")
+// writeNew writes the project into a directory made inside a hidden
+// temporary sibling, then renames it into place. The project directory is
+// made with os.Mkdir, so its permissions honor the umask like the
+// directories inside it.
+func writeNew(ctx context.Context, dir string, tree *filetree.Tree, hook func(int) error) error {
+	staging, err := os.MkdirTemp(filepath.Dir(dir), "."+filepath.Base(dir)+".autumn-*")
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err != nil {
-			_ = os.RemoveAll(tmp)
-		}
-	}()
+	defer func() { _ = os.RemoveAll(staging) }()
 
-	if err := writeEntries(ctx, tmp, tree, hook, nil); err != nil {
+	tmp := filepath.Join(staging, filepath.Base(dir))
+	if err := os.Mkdir(tmp, dirMode); err != nil { //nolint:gosec // generated projects are meant to be shared like any source tree; the umask still applies
 		return err
 	}
-	if err := os.Chmod(tmp, dirMode); err != nil { //nolint:gosec // generated projects are meant to be shared like any source tree
+	if err := writeEntries(ctx, tmp, tree, hook, nil); err != nil {
 		return err
 	}
 	if err := ctx.Err(); err != nil {
