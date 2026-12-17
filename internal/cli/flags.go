@@ -102,16 +102,14 @@ func flagUsage(o *option.Option) string {
 		ids[i] = c.ID
 	}
 	if o.Kind == option.MultiEnum {
-		return fmt.Sprintf("%s, comma-separated (any of: %s)", usage, strings.Join(ids, ", "))
+		return usage + ", comma-separated"
 	}
 	return fmt.Sprintf("%s (one of: %s)", usage, strings.Join(ids, ", "))
 }
 
-type completionFunc = func(*cobra.Command, []string, string) ([]cobra.Completion, cobra.ShellCompDirective)
-
 // completeChoices completes an option's choice IDs. For multi-enum options
 // it completes the last element of a comma-separated list.
-func completeChoices(o *option.Option) completionFunc {
+func completeChoices(o *option.Option) cobra.CompletionFunc {
 	return func(_ *cobra.Command, _ []string, toComplete string) ([]cobra.Completion, cobra.ShellCompDirective) {
 		prefix := ""
 		var chosen []string

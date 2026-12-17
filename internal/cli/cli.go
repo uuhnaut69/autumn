@@ -174,7 +174,7 @@ func newRootCmd(env Env, streams Streams) *cobra.Command {
 		return &usageError{msg: err.Error()}
 	})
 
-	root.AddCommand(newListCmd(env, streams), newNewCmd(env, streams))
+	root.AddCommand(newListCmd(env, streams), newDescribeCmd(env, streams), newNewCmd(env, streams))
 	return root
 }
 

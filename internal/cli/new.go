@@ -3,9 +3,12 @@ package cli
 import (
 	"context"
 	"fmt"
+	"io"
 	"path/filepath"
+	"text/tabwriter"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/uuhnaut69/autumn/internal/scaffold"
 	"github.com/uuhnaut69/autumn/internal/scaffold/write"
@@ -24,7 +27,8 @@ func newNewCmd(env Env, streams Streams) *cobra.Command {
 			_, err := registry.Lookup(args[0])
 			return err
 		},
-		RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
+		RunE:              func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
+		ValidArgsFunction: completeStacks(env),
 	}
 	for _, s := range registry.All() {
 		cmd.AddCommand(newStackCmd(env, streams, s))
@@ -58,6 +62,7 @@ func newStackCmd(env Env, streams Streams, s scaffold.Stack) *cobra.Command {
 	cmd.Flags().BoolVar(&req.dryRun, flagDryRun, false, "list the files that would be generated and write nothing")
 	cmd.Flags().BoolVar(&req.noInput, flagNoInput, false, "never prompt; use flags and defaults only")
 	bound, bindErr := bindOptions(cmd, d.Schema)
+	cmd.SetHelpFunc(func(c *cobra.Command, _ []string) { writeStackHelp(streams.Err, c, &d) })
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		if bindErr != nil {
@@ -121,4 +126,27 @@ func printSummary(streams Streams, p *scaffold.Project, dir string) error {
 	_, err := fmt.Fprintf(streams.Err, "Created %s in %s (%d files).\n\nNext steps:\n%s",
 		p.Name, dir, p.Tree.Len(), steps)
 	return err
+}
+
+// writeStackHelp prints the stack's schema, then the flags every stack has.
+func writeStackHelp(w io.Writer, cmd *cobra.Command, d *scaffold.Descriptor) {
+	if err := writeStack(w, d); err != nil {
+		return
+	}
+	_, _ = fmt.Fprintln(w, "\nGeneral flags:")
+	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	var help *pflag.Flag
+	cmd.Flags().VisitAll(func(f *pflag.Flag) {
+		switch _, isOption := d.Schema.Lookup(f.Name); {
+		case isOption:
+		case f.Name == flagHelp:
+			help = f
+		default:
+			_, _ = fmt.Fprintf(tw, "  --%s\t%s\n", f.Name, f.Usage)
+		}
+	})
+	if help != nil {
+		_, _ = fmt.Fprintf(tw, "  -h, --help\tshow this help\n")
+	}
+	_ = tw.Flush()
 }
