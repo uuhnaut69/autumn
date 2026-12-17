@@ -129,7 +129,7 @@ This is the ordered index.
 ### Phase 6: Interaction and documentation
 
 - [x] Task 30: Interactive prompts (M)
-- [ ] Task 31: ADR-0001, the adding-a-stack guide, README and CONTRIBUTING (S)
+- [x] Task 31: ADR-0001, the adding-a-stack guide, README and CONTRIBUTING (S)
 
 ### Checkpoint F: V1 complete (all 15 spec success criteria)
 
