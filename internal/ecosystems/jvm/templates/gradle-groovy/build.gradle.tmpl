@@ -37,6 +37,14 @@ kotlin {
 	}
 }
 {{- end }}
+{{- if and .IsKotlin .Kotlin.AllOpenAnnotations }}
+
+allOpen {
+{{- range .Kotlin.AllOpenAnnotations }}
+	annotation {{ groovyString . }}
+{{- end }}
+}
+{{- end }}
 {{- if .JUnitPlatform }}
 
 tasks.named('test') {

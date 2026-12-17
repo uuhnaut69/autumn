@@ -33,9 +33,17 @@ var (
 	gradleBuild = []string{"./gradlew", "build", "--no-daemon", "--console=plain", "-q"}
 	mavenBuild  = []string{"./mvnw", "-q", "-B", "verify"}
 
+	// Compile main and test sources without running tests: for sets whose
+	// context cannot start without services, or that combine alternatives
+	// (Flyway and Liquibase migrating one schema).
+	gradleCompile = []string{"./gradlew", "testClasses", "--no-daemon", "--console=plain", "-q"}
+	mavenCompile  = []string{"./mvnw", "-q", "-B", "test-compile"}
+
 	// webDeps are the catalog entries that need no services and no files.
 	webDeps = "web,webflux,validation,actuator,devtools,configuration-processor"
-	cases   = []testCase{
+	// dataDeps are the other entries that need no services.
+	dataDeps = "thymeleaf,security,oauth2-client,oauth2-resource-server,jdbc,data-jdbc,data-jpa,flyway,liquibase,h2,cache,prometheus"
+	cases    = []testCase{
 		{name: "default", command: gradleBuild},
 		{name: "gradle-groovy-java", args: []string{"--build=gradle-groovy"}, command: gradleBuild},
 		{name: "maven-java", args: []string{"--build=maven"}, command: mavenBuild},
@@ -50,6 +58,11 @@ var (
 		{name: "deps-web-gradle-java", args: []string{"--dependencies=" + webDeps}, command: gradleBuild},
 		{name: "deps-web-maven-java", args: []string{"--dependencies=" + webDeps, "--build=maven"}, command: mavenBuild},
 		{name: "deps-web-gradle-kotlin", args: []string{"--dependencies=" + webDeps, "--language=kotlin"}, command: gradleBuild},
+		{name: "deps-data-gradle-java", args: []string{"--dependencies=" + dataDeps}, command: gradleCompile},
+		{name: "deps-data-gradle-groovy-kotlin", args: []string{"--dependencies=" + dataDeps, "--build=gradle-groovy", "--language=kotlin"}, command: gradleCompile},
+		{name: "deps-data-maven-kotlin", args: []string{"--dependencies=" + dataDeps, "--build=maven", "--language=kotlin"}, command: mavenCompile},
+		// A runnable SQL set: JPA with one migration tool on H2.
+		{name: "deps-jpa-liquibase-h2", args: []string{"--dependencies=data-jpa,liquibase,h2", "--language=kotlin"}, command: gradleBuild},
 		{name: "yaml-config", args: []string{"--config-format=yaml"}, command: gradleBuild},
 		{name: "war-maven-kotlin", args: []string{"--packaging=war", "--build=maven", "--language=kotlin"}, command: mavenBuild},
 	}

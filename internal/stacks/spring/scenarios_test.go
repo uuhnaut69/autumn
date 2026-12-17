@@ -419,6 +419,54 @@ var dependencyArtifacts = map[string]map[string][]artifactWant{
 	"devtools": {
 		"java": {{"org.springframework.boot", "spring-boot-devtools", jvm.DevelopmentOnly}},
 	},
+	"thymeleaf": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-thymeleaf", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-thymeleaf-test", jvm.Test},
+	}},
+	"security": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-security", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-security-test", jvm.Test},
+	}},
+	"oauth2-client": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-security-oauth2-client", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-security-oauth2-client-test", jvm.Test},
+	}},
+	"oauth2-resource-server": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-security-oauth2-resource-server", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-security-oauth2-resource-server-test", jvm.Test},
+	}},
+	"jdbc": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-jdbc", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-jdbc-test", jvm.Test},
+	}},
+	"data-jdbc": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-data-jdbc", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-data-jdbc-test", jvm.Test},
+	}},
+	"data-jpa": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-data-jpa", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-data-jpa-test", jvm.Test},
+	}},
+	"flyway": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-flyway", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-flyway-test", jvm.Test},
+	}},
+	"liquibase": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-liquibase", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-liquibase-test", jvm.Test},
+	}},
+	"h2": {"java": {
+		{"org.springframework.boot", "spring-boot-h2console", jvm.Compile},
+		{"com.h2database", "h2", jvm.Runtime},
+	}},
+	"cache": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-cache", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-cache-test", jvm.Test},
+	}},
+	"prometheus": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-actuator", jvm.Compile},
+		{"io.micrometer", "micrometer-registry-prometheus", jvm.Runtime},
+	}},
 	"configuration-processor": {
 		// Without kapt a Java annotation processor does nothing for Kotlin
 		// sources, so Kotlin projects leave it out.
@@ -476,12 +524,86 @@ func TestJacksonKotlinOnlyForKotlin(t *testing.T) {
 	}
 }
 
-func TestWebAddsResourceDirectories(t *testing.T) {
+func TestResourceDirectories(t *testing.T) {
 	t.Parallel()
 
-	dirs := []string{"src/main/resources/static/", "src/main/resources/templates/"}
-	scaffoldtest.AssertPaths(t, generate(t, map[string]any{"dependencies": []string{"web"}}), dirs, nil)
-	scaffoldtest.AssertPaths(t, generate(t, map[string]any{"dependencies": []string{"webflux"}}), nil, dirs)
+	web := []string{"src/main/resources/static/", "src/main/resources/templates/"}
+	tests := []struct {
+		deps                []string
+		required, forbidden []string
+	}{
+		{[]string{"web"}, web, nil},
+		{[]string{"thymeleaf"}, web, nil},
+		{[]string{"web", "thymeleaf"}, web, nil}, // added once
+		{[]string{"webflux"}, nil, web},
+		{[]string{"flyway"}, []string{"src/main/resources/db/migration/"}, []string{"src/main/resources/db/changelog/"}},
+		{[]string{"liquibase"}, []string{"src/main/resources/db/changelog/"}, []string{"src/main/resources/db/migration/"}},
+	}
+	for _, tt := range tests {
+		scaffoldtest.AssertPaths(t, generate(t, map[string]any{"dependencies": tt.deps}), tt.required, tt.forbidden)
+	}
+}
+
+// TestLiquibaseChangelog: Liquibase fails at startup without its master
+// changelog, so the entry ships an empty one. Flyway runs without
+// migrations.
+func TestLiquibaseChangelog(t *testing.T) {
+	t.Parallel()
+
+	const changelog = "src/main/resources/db/changelog/db.changelog-master.yaml"
+	for _, lang := range []string{"java", "kotlin"} {
+		tree := generate(t, map[string]any{"dependencies": []string{"liquibase"}, "language": lang})
+		scaffoldtest.AssertContains(t, tree, changelog, "\ndatabaseChangeLog: []\n")
+	}
+	scaffoldtest.AssertPaths(t, generate(t, map[string]any{"dependencies": []string{"flyway"}}), nil, []string{changelog})
+}
+
+func TestThymeleafSecurityExtras(t *testing.T) {
+	t.Parallel()
+
+	const extras = `implementation("org.thymeleaf.extras:thymeleaf-extras-springsecurity6")`
+	scaffoldtest.AssertContains(t, generate(t, map[string]any{"dependencies": []string{"thymeleaf", "security"}}), "build.gradle.kts", extras)
+	scaffoldtest.AssertNotContains(t, generate(t, map[string]any{"dependencies": []string{"thymeleaf"}}), "build.gradle.kts", extras)
+	scaffoldtest.AssertNotContains(t, generate(t, map[string]any{"dependencies": []string{"security"}}), "build.gradle.kts", extras)
+}
+
+func TestKotlinJPA(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		build, file string
+		want        []string
+	}{
+		{"gradle-kotlin", "build.gradle.kts", []string{
+			`id("org.jetbrains.kotlin.plugin.jpa") version "2.4.21"`,
+			"allOpen {\n\tannotation(\"jakarta.persistence.Entity\")\n\tannotation(\"jakarta.persistence.MappedSuperclass\")\n\tannotation(\"jakarta.persistence.Embeddable\")\n}",
+		}},
+		{"gradle-groovy", "build.gradle", []string{
+			"id 'org.jetbrains.kotlin.plugin.jpa' version '2.4.21'",
+			"allOpen {\n\tannotation 'jakarta.persistence.Entity'\n\tannotation 'jakarta.persistence.MappedSuperclass'\n\tannotation 'jakarta.persistence.Embeddable'\n}",
+		}},
+		{"maven", "pom.xml", []string{
+			"<plugin>spring</plugin>\n\t\t\t\t\t\t<plugin>jpa</plugin>",
+			"<pluginOptions>\n\t\t\t\t\t\t<option>all-open:annotation=jakarta.persistence.Entity</option>\n" +
+				"\t\t\t\t\t\t<option>all-open:annotation=jakarta.persistence.MappedSuperclass</option>\n" +
+				"\t\t\t\t\t\t<option>all-open:annotation=jakarta.persistence.Embeddable</option>\n\t\t\t\t\t</pluginOptions>",
+			"<artifactId>kotlin-maven-noarg</artifactId>",
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.build, func(t *testing.T) {
+			t.Parallel()
+			kotlin := generate(t, map[string]any{"dependencies": []string{"data-jpa"}, "language": "kotlin", "build": tt.build})
+			scaffoldtest.AssertContains(t, kotlin, tt.file, tt.want...)
+
+			for _, values := range []map[string]any{
+				{"dependencies": []string{"data-jpa"}, "build": tt.build},                   // Java
+				{"dependencies": []string{"jdbc"}, "language": "kotlin", "build": tt.build}, // no JPA
+			} {
+				scaffoldtest.AssertNotContains(t, generate(t, values), tt.file, "plugin.jpa", "allOpen", "all-open", "<plugin>jpa</plugin>", "noarg")
+			}
+		})
+	}
 }
 
 func TestDependencyHelpLinks(t *testing.T) {
@@ -502,6 +624,37 @@ func TestDependencyHelpLinks(t *testing.T) {
 		"[Building a RESTful web service with Spring Boot Actuator](https://spring.io/guides/gs/actuator-service/)",
 	)
 	scaffoldtest.AssertNotContains(t, generate(t, nil), "HELP.md", "## Guides")
+
+	docs := "https://docs.spring.io/spring-boot/4.2.0/"
+	links := map[string][]string{
+		"thymeleaf": {
+			"[Template engines](" + docs + "reference/web/servlet.html#web.servlet.spring-mvc.template-engines)",
+			"[Handling form submission](https://spring.io/guides/gs/handling-form-submission/)",
+		},
+		"security": {
+			"[Spring Security](" + docs + "reference/web/spring-security.html)",
+			"[Securing a web application](https://spring.io/guides/gs/securing-web/)",
+		},
+		"oauth2-client":          {"[OAuth2 client](" + docs + "reference/web/spring-security.html#web.security.oauth2.client)"},
+		"oauth2-resource-server": {"[OAuth2 resource server](" + docs + "reference/web/spring-security.html#web.security.oauth2.server)"},
+		"jdbc": {
+			"[JdbcTemplate](" + docs + "reference/data/sql.html#data.sql.jdbc-template)",
+			"[Accessing relational data using JDBC with Spring](https://spring.io/guides/gs/relational-data-access/)",
+		},
+		"data-jdbc": {"[Spring Data JDBC](" + docs + "reference/data/sql.html#data.sql.jdbc)"},
+		"data-jpa": {
+			"[Spring Data JPA](" + docs + "reference/data/sql.html#data.sql.jpa-and-spring-data)",
+			"[Accessing data with JPA](https://spring.io/guides/gs/accessing-data-jpa/)",
+		},
+		"flyway":     {"[Flyway migrations](" + docs + "how-to/data-initialization.html#howto.data-initialization.migration-tool.flyway)"},
+		"liquibase":  {"[Liquibase migrations](" + docs + "how-to/data-initialization.html#howto.data-initialization.migration-tool.liquibase)"},
+		"h2":         {"[H2 web console](" + docs + "reference/data/sql.html#data.sql.h2-web-console)"},
+		"cache":      {"[Caching](" + docs + "reference/io/caching.html)", "[Caching data with Spring](https://spring.io/guides/gs/caching/)"},
+		"prometheus": {"[Prometheus](" + docs + "reference/actuator/metrics.html#actuator.metrics.export.prometheus)"},
+	}
+	for id, want := range links {
+		scaffoldtest.AssertContains(t, generate(t, map[string]any{"dependencies": []string{id}}), "HELP.md", want...)
+	}
 }
 
 // assertBuildDependency checks that the build file declares a dependency
@@ -510,7 +663,7 @@ func assertBuildDependency(t *testing.T, tree *filetree.Tree, build string, w ar
 	t.Helper()
 	coords := w.group + ":" + w.artifact
 	gradle := map[jvm.Scope]string{
-		jvm.Compile: "implementation", jvm.DevelopmentOnly: "developmentOnly",
+		jvm.Compile: "implementation", jvm.DevelopmentOnly: "developmentOnly", jvm.Runtime: "runtimeOnly",
 		jvm.AnnotationProcessor: "annotationProcessor", jvm.Test: "testImplementation",
 	}[w.scope]
 	switch build {
@@ -530,6 +683,7 @@ func assertBuildDependency(t *testing.T, tree *filetree.Tree, build string, w ar
 		want := map[jvm.Scope]string{
 			jvm.Compile:         "<artifactId>" + w.artifact + "</artifactId>\n\t\t</dependency>",
 			jvm.DevelopmentOnly: "<artifactId>" + w.artifact + "</artifactId>\n\t\t\t<scope>runtime</scope>\n\t\t\t<optional>true</optional>\n\t\t</dependency>",
+			jvm.Runtime:         "<artifactId>" + w.artifact + "</artifactId>\n\t\t\t<scope>runtime</scope>\n\t\t</dependency>",
 			jvm.Test:            "<artifactId>" + w.artifact + "</artifactId>\n\t\t\t<scope>test</scope>\n\t\t</dependency>",
 		}[w.scope]
 		scaffoldtest.AssertContains(t, tree, "pom.xml", "<groupId>"+w.group+"</groupId>\n\t\t\t"+want)

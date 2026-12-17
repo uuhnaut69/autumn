@@ -112,7 +112,7 @@
 				<groupId>org.jetbrains.kotlin</groupId>
 				<artifactId>kotlin-maven-plugin</artifactId>
 				<version>${kotlin.version}</version>
-{{- if or .Kotlin.CompilerArgs .Kotlin.CompilerPlugins }}
+{{- if or .Kotlin.CompilerArgs .Kotlin.CompilerPlugins .Kotlin.AllOpenAnnotations }}
 				<configuration>
 {{- with .Kotlin.CompilerArgs }}
 					<args>
@@ -127,6 +127,13 @@
 						<plugin>{{ . }}</plugin>
 {{- end }}
 					</compilerPlugins>
+{{- end }}
+{{- with .Kotlin.AllOpenAnnotations }}
+					<pluginOptions>
+{{- range . }}
+						<option>all-open:annotation={{ xml . }}</option>
+{{- end }}
+					</pluginOptions>
 {{- end }}
 				</configuration>
 {{- end }}

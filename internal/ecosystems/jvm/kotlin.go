@@ -1,6 +1,7 @@
 package jvm
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 )
@@ -10,7 +11,17 @@ import (
 type KotlinSettings struct {
 	Version         string
 	CompilerArgs    []string
-	CompilerPlugins []string // IDs such as "spring" or "jpa"
+	CompilerPlugins []string // IDs such as "spring", "all-open" or "jpa"
+	// AllOpenAnnotations are annotations whose classes the all-open plugin
+	// opens, beyond any preset; they need the "spring" or "all-open" plugin.
+	AllOpenAnnotations []string
+}
+
+// AddKotlinAllOpenAnnotation opens classes with the annotation, once.
+func (b *Build) AddKotlinAllOpenAnnotation(annotation string) {
+	if !slices.Contains(b.Kotlin.AllOpenAnnotations, annotation) {
+		b.Kotlin.AllOpenAnnotations = append(b.Kotlin.AllOpenAnnotations, annotation)
+	}
 }
 
 // AddKotlinCompilerArg adds a Kotlin compiler argument once.
@@ -38,6 +49,8 @@ func kotlinCompilerPluginFor(id string) (kotlinCompilerPlugin, error) {
 	switch id {
 	case "spring":
 		return kotlinCompilerPlugin{"org.jetbrains.kotlin.plugin.spring", "kotlin-maven-allopen"}, nil
+	case "all-open":
+		return kotlinCompilerPlugin{"org.jetbrains.kotlin.plugin.allopen", "kotlin-maven-allopen"}, nil
 	case "jpa":
 		return kotlinCompilerPlugin{"org.jetbrains.kotlin.plugin.jpa", "kotlin-maven-noarg"}, nil
 	default:
@@ -48,6 +61,9 @@ func kotlinCompilerPluginFor(id string) (kotlinCompilerPlugin, error) {
 // kotlinGradlePlugins returns the Kotlin JVM plugin and one plugin per
 // compiler plugin, all at the Kotlin version.
 func kotlinGradlePlugins(k *KotlinSettings) ([]Plugin, error) {
+	if err := k.check(); err != nil {
+		return nil, err
+	}
 	out := []Plugin{{ID: "org.jetbrains.kotlin.jvm", Version: k.Version}}
 	for _, id := range k.CompilerPlugins {
 		cp, err := kotlinCompilerPluginFor(id)
@@ -62,6 +78,9 @@ func kotlinGradlePlugins(k *KotlinSettings) ([]Plugin, error) {
 // kotlinMavenArtifacts returns the kotlin-maven-plugin dependencies the
 // compiler plugins need, once each.
 func kotlinMavenArtifacts(k *KotlinSettings) ([]string, error) {
+	if err := k.check(); err != nil {
+		return nil, err
+	}
 	var out []string
 	for _, id := range k.CompilerPlugins {
 		cp, err := kotlinCompilerPluginFor(id)
@@ -73,4 +92,13 @@ func kotlinMavenArtifacts(k *KotlinSettings) ([]string, error) {
 		}
 	}
 	return out, nil
+}
+
+// check reports settings no build system can express.
+func (k *KotlinSettings) check() error {
+	if len(k.AllOpenAnnotations) > 0 &&
+		!slices.Contains(k.CompilerPlugins, "spring") && !slices.Contains(k.CompilerPlugins, "all-open") {
+		return errors.New("jvm: Kotlin all-open annotations need the spring or all-open compiler plugin")
+	}
+	return nil
 }

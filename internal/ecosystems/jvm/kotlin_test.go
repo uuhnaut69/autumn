@@ -1,6 +1,8 @@
 package jvm_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/uuhnaut69/autumn/internal/ecosystems/jvm"
@@ -82,4 +84,55 @@ func TestUnknownKotlinCompilerPlugin(t *testing.T) {
 			t.Errorf("%s: unknown compiler plugin accepted", id)
 		}
 	}
+}
+
+func TestKotlinAllOpenAnnotations(t *testing.T) {
+	t.Parallel()
+
+	b := kotlinBuild()
+	b.AddKotlinCompilerPlugin("jpa")
+	b.AddKotlinAllOpenAnnotation("org.example.Entity")
+	b.AddKotlinAllOpenAnnotation("org.example.Embeddable")
+	b.AddKotlinAllOpenAnnotation("org.example.Entity")
+
+	scaffoldtest.AssertContains(t, emit(t, jvm.GradleKotlin, b).Tree, "build.gradle.kts",
+		`id("org.jetbrains.kotlin.plugin.jpa") version "2.4.21"`,
+		"\n\nallOpen {\n\tannotation(\"org.example.Entity\")\n\tannotation(\"org.example.Embeddable\")\n}\n")
+	scaffoldtest.AssertContains(t, emit(t, jvm.GradleGroovy, b).Tree, "build.gradle",
+		"\n\nallOpen {\n\tannotation 'org.example.Entity'\n\tannotation 'org.example.Embeddable'\n}\n")
+
+	pom := scaffoldtest.Content(t, emit(t, jvm.Maven, b).Tree, "pom.xml")
+	cfg := "project/build/plugins/plugin/configuration"
+	if got := scaffoldtest.XMLTexts(t, pom, cfg+"/pluginOptions/option"); !slices.Equal(got,
+		[]string{"all-open:annotation=org.example.Entity", "all-open:annotation=org.example.Embeddable"}) {
+		t.Errorf("plugin options = %q", got)
+	}
+	if got := scaffoldtest.XMLTexts(t, pom, cfg+"/compilerPlugins/plugin"); !slices.Equal(got, []string{"spring", "jpa"}) {
+		t.Errorf("compiler plugins = %q", got)
+	}
+	if got := scaffoldtest.XMLTexts(t, pom, "project/build/plugins/plugin/dependencies/dependency/artifactId"); !slices.Equal(got,
+		[]string{"kotlin-maven-allopen", "kotlin-maven-noarg"}) {
+		t.Errorf("plugin dependencies = %q", got)
+	}
+}
+
+func TestKotlinAllOpenNeedsTheAllOpenPlugin(t *testing.T) {
+	t.Parallel()
+
+	b := kotlinBuild()
+	b.Kotlin.CompilerPlugins = nil
+	b.AddKotlinAllOpenAnnotation("org.example.Entity")
+	for _, id := range []jvm.BuildSystemID{jvm.GradleKotlin, jvm.GradleGroovy, jvm.Maven} {
+		bs, _ := jvm.BuildSystemFor(id)
+		if err := bs.Emit(t.Context(), b, newProject()); err == nil || !strings.Contains(err.Error(), "all-open") {
+			t.Errorf("%s: err = %v", id, err)
+		}
+	}
+}
+
+func TestNoAllOpenBlockWithoutAnnotations(t *testing.T) {
+	t.Parallel()
+
+	scaffoldtest.AssertNotContains(t, emit(t, jvm.GradleKotlin, kotlinBuild()).Tree, "build.gradle.kts", "allOpen")
+	scaffoldtest.AssertNotContains(t, emit(t, jvm.Maven, kotlinBuild()).Tree, "pom.xml", "pluginOptions")
 }

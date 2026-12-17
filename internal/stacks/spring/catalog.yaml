@@ -83,6 +83,116 @@ dependencies:
       - {group: reference, title: Validation, docs: reference/io/validation.html}
       - {group: guide, title: Validating form input, href: "https://spring.io/guides/gs/validating-form-input/"}
 
+
+  - id: thymeleaf
+    name: Thymeleaf
+    category: Web
+    description: Server-side HTML templates for web and standalone applications.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-thymeleaf}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-thymeleaf-test, scope: test}
+      - {group: org.thymeleaf.extras, artifact: thymeleaf-extras-springsecurity6, when: {dependencies: security}}
+    directories: [src/main/resources/static, src/main/resources/templates]
+    links:
+      - {group: reference, title: Template engines, docs: "reference/web/servlet.html#web.servlet.spring-mvc.template-engines"}
+      - {group: guide, title: Handling form submission, href: "https://spring.io/guides/gs/handling-form-submission/"}
+
+  - id: security
+    name: Spring Security
+    category: Security
+    description: Authentication and access control for Spring applications.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security-test, scope: test}
+    links:
+      - {group: reference, title: Spring Security, docs: reference/web/spring-security.html}
+      - {group: guide, title: Securing a web application, href: "https://spring.io/guides/gs/securing-web/"}
+
+  - id: oauth2-client
+    name: OAuth2 Client
+    category: Security
+    description: Sign in with OAuth 2.0 and OpenID Connect providers.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security-oauth2-client}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security-oauth2-client-test, scope: test}
+    links:
+      - {group: reference, title: OAuth2 client, docs: "reference/web/spring-security.html#web.security.oauth2.client"}
+
+  - id: oauth2-resource-server
+    name: OAuth2 Resource Server
+    category: Security
+    description: Protect APIs with OAuth 2.0 bearer tokens.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security-oauth2-resource-server}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security-oauth2-resource-server-test, scope: test}
+    links:
+      - {group: reference, title: OAuth2 resource server, docs: "reference/web/spring-security.html#web.security.oauth2.server"}
+
+  - id: jdbc
+    name: JDBC API
+    category: SQL
+    description: Database access with JdbcTemplate and a HikariCP connection pool.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-jdbc}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-jdbc-test, scope: test}
+    links:
+      - {group: reference, title: JdbcTemplate, docs: "reference/data/sql.html#data.sql.jdbc-template"}
+      - {group: guide, title: Accessing relational data using JDBC with Spring, href: "https://spring.io/guides/gs/relational-data-access/"}
+
+  - id: data-jdbc
+    name: Spring Data JDBC
+    category: SQL
+    description: Repositories over plain JDBC, without an ORM.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-jdbc}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-jdbc-test, scope: test}
+    links:
+      - {group: reference, title: Spring Data JDBC, docs: "reference/data/sql.html#data.sql.jdbc"}
+
+  - id: data-jpa
+    name: Spring Data JPA
+    category: SQL
+    description: Repositories over the Jakarta Persistence API with Hibernate.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-jpa}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-jpa-test, scope: test}
+    links:
+      - {group: reference, title: Spring Data JPA, docs: "reference/data/sql.html#data.sql.jpa-and-spring-data"}
+      - {group: guide, title: Accessing data with JPA, href: "https://spring.io/guides/gs/accessing-data-jpa/"}
+
+  - id: flyway
+    name: Flyway Migration
+    category: SQL
+    description: Versioned database migrations with Flyway.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-flyway}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-flyway-test, scope: test}
+    directories: [src/main/resources/db/migration]
+    links:
+      - {group: reference, title: Flyway migrations, docs: "how-to/data-initialization.html#howto.data-initialization.migration-tool.flyway"}
+
+  - id: liquibase
+    name: Liquibase Migration
+    category: SQL
+    description: Database schema changes with Liquibase changelogs.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-liquibase}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-liquibase-test, scope: test}
+    # Liquibase fails at startup without a master changelog.
+    layers: [liquibase]
+    links:
+      - {group: reference, title: Liquibase migrations, docs: "how-to/data-initialization.html#howto.data-initialization.migration-tool.liquibase"}
+
+  - id: h2
+    name: H2 Database
+    category: SQL
+    description: In-memory database with a browser console.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-h2console}
+      - {group: com.h2database, artifact: h2, scope: runtime}
+    links:
+      - {group: reference, title: H2 web console, docs: "reference/data/sql.html#data.sql.h2-web-console"}
+
   - id: actuator
     name: Spring Boot Actuator
     category: Ops and observability
@@ -93,3 +203,24 @@ dependencies:
     links:
       - {group: reference, title: Spring Boot Actuator, docs: reference/actuator/index.html}
       - {group: guide, title: Building a RESTful web service with Spring Boot Actuator, href: "https://spring.io/guides/gs/actuator-service/"}
+
+  - id: prometheus
+    name: Prometheus
+    category: Ops and observability
+    description: Expose Micrometer metrics in Prometheus format through Actuator.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-actuator}
+      - {group: io.micrometer, artifact: micrometer-registry-prometheus, scope: runtime}
+    links:
+      - {group: reference, title: Prometheus, docs: "reference/actuator/metrics.html#actuator.metrics.export.prometheus"}
+
+  - id: cache
+    name: Spring Cache Abstraction
+    category: I/O
+    description: Caching with annotations over a pluggable cache provider.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-cache}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-cache-test, scope: test}
+    links:
+      - {group: reference, title: Caching, docs: reference/io/caching.html}
+      - {group: guide, title: Caching data with Spring, href: "https://spring.io/guides/gs/caching/"}

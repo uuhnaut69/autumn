@@ -119,7 +119,7 @@ This is the ordered index.
 ### Phase 5: Dependency catalog
 
 - [x] Task 25: Catalog dependencies, `option.Selector` and the `dependencies` option (first entries) (M)
-- [ ] Task 26: The remaining dependencies that need no services (M)
+- [x] Task 26: The remaining dependencies that need no services (M)
 - [ ] Task 27: `compose` facet (S)
 - [ ] Task 28: Service-backed dependencies and Docker Compose in Spring (M)
 - [ ] Task 29: Testcontainers support, plus the every-dependency e2e case (M)
