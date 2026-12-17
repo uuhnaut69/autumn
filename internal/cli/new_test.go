@@ -1,0 +1,233 @@
+package cli_test
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/uuhnaut69/autumn/internal/cli"
+	"github.com/uuhnaut69/autumn/internal/scaffold/option"
+	"github.com/uuhnaut69/autumn/internal/scaffold/scaffoldtest"
+)
+
+func readFile(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func dirEntries(t *testing.T, dir string) []string {
+	t.Helper()
+	es, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := make([]string, len(es))
+	for i, e := range es {
+		names[i] = e.Name()
+	}
+	return names
+}
+
+func TestNewWritesTheProject(t *testing.T) {
+	t.Parallel()
+
+	target := filepath.Join(t.TempDir(), "demo")
+	r := run(t, fakeGenerator(t), "new", "fake", target, "--no-input", "--greeting=hi", "--loud", "--extras=one, alpha")
+	if r.code != cli.ExitOK {
+		t.Fatalf("exit %d, stderr %q", r.code, r.stderr)
+	}
+	if got := readFile(t, filepath.Join(target, "README.md")); got != "# demo\n\nhi!\n" {
+		t.Errorf("README.md = %q", got)
+	}
+	if got := readFile(t, filepath.Join(target, "src", "demo.txt")); got != "A fake project\n" {
+		t.Errorf("src/demo.txt = %q", got)
+	}
+	for _, f := range []string{"extras/alpha.txt", "extras/one.txt"} {
+		if _, err := os.Stat(filepath.Join(target, f)); err != nil {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
+	if r.stdout != "" {
+		t.Errorf("stdout = %q, want empty (summary belongs on stderr)", r.stdout)
+	}
+	if !strings.Contains(r.stderr, "Created demo") || !strings.Contains(r.stderr, "cd "+target) {
+		t.Errorf("stderr summary = %q", r.stderr)
+	}
+}
+
+func TestNewNameFlagOverridesDirectoryName(t *testing.T) {
+	t.Parallel()
+
+	target := filepath.Join(t.TempDir(), "dir")
+	r := run(t, fakeGenerator(t), "new", "fake", target, "--name=custom")
+	if r.code != cli.ExitOK {
+		t.Fatalf("exit %d, stderr %q", r.code, r.stderr)
+	}
+	if got := readFile(t, filepath.Join(target, "README.md")); !strings.HasPrefix(got, "# custom\n") {
+		t.Errorf("README.md = %q", got)
+	}
+}
+
+func TestNewDryRunListsWithoutWriting(t *testing.T) {
+	t.Parallel()
+
+	parent := t.TempDir()
+	r := run(t, fakeGenerator(t), "new", "fake", filepath.Join(parent, "demo"), "--dry-run", "--extras=beta")
+	if r.code != cli.ExitOK {
+		t.Fatalf("exit %d, stderr %q", r.code, r.stderr)
+	}
+	want := "README.md\nempty/\nextras/beta.txt\nsrc/demo.txt\n"
+	if r.stdout != want {
+		t.Errorf("stdout = %q, want %q", r.stdout, want)
+	}
+	if got := dirEntries(t, parent); len(got) != 0 {
+		t.Errorf("dry run wrote %q", got)
+	}
+}
+
+func TestNewReportsEveryInvalidValue(t *testing.T) {
+	t.Parallel()
+
+	parent := t.TempDir()
+	r := run(t, fakeGenerator(t), "new", "fake", filepath.Join(parent, "demo"),
+		"--name=a/b", "--greeting=howdy", "--extras=alpha,zzz")
+	if r.code != cli.ExitUsage {
+		t.Fatalf("exit %d, want %d; stderr %q", r.code, cli.ExitUsage, r.stderr)
+	}
+	for _, want := range []string{"--name", "path separator", "--greeting", `"howdy"`, "--extras", `"zzz"`} {
+		if !strings.Contains(r.stderr, want) {
+			t.Errorf("stderr missing %q:\n%s", want, r.stderr)
+		}
+	}
+	if got := dirEntries(t, parent); len(got) != 0 {
+		t.Errorf("invalid run wrote %q", got)
+	}
+}
+
+func TestNewWithoutNameIsAUsageError(t *testing.T) {
+	t.Parallel()
+
+	r := run(t, fakeGenerator(t), "new", "fake", "--no-input")
+	if r.code != cli.ExitUsage || !strings.Contains(r.stderr, "--name: required") {
+		t.Errorf("got %+v", r)
+	}
+}
+
+func TestNewRefusesNonEmptyTarget(t *testing.T) {
+	t.Parallel()
+
+	target := t.TempDir()
+	if err := os.WriteFile(filepath.Join(target, "mine.txt"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := run(t, fakeGenerator(t), "new", "fake", target, "--name=demo")
+	if r.code != cli.ExitError || !strings.Contains(r.stderr, "not empty") {
+		t.Errorf("got %+v", r)
+	}
+	if got := dirEntries(t, target); len(got) != 1 {
+		t.Errorf("target changed: %q", got)
+	}
+}
+
+func TestNewCanceledLeavesNothing(t *testing.T) {
+	t.Parallel()
+
+	parent := t.TempDir()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	var stdout, stderr bytes.Buffer
+	code := cli.RunWith(ctx, cli.Env{Generator: fakeGenerator(t)},
+		[]string{"new", "fake", filepath.Join(parent, "demo")},
+		cli.Streams{In: strings.NewReader(""), Out: &stdout, Err: &stderr})
+	if code != cli.ExitInterrupted {
+		t.Errorf("exit %d, want %d", code, cli.ExitInterrupted)
+	}
+	if got := dirEntries(t, parent); len(got) != 0 {
+		t.Errorf("canceled run left %q", got)
+	}
+}
+
+func TestNewUnknownStack(t *testing.T) {
+	t.Parallel()
+
+	r := run(t, fakeGenerator(t), "new", "nope", "demo")
+	if r.code != cli.ExitUsage || !strings.Contains(r.stderr, `unknown stack "nope"`) || !strings.Contains(r.stderr, "fake") {
+		t.Errorf("got %+v", r)
+	}
+}
+
+func TestNewRejectsExtraArguments(t *testing.T) {
+	t.Parallel()
+
+	r := run(t, fakeGenerator(t), "new", "fake", "a", "b")
+	if r.code != cli.ExitUsage {
+		t.Errorf("exit %d, want %d", r.code, cli.ExitUsage)
+	}
+}
+
+// TestSchemaDrivesFlagsHelpAndCompletion adds an option to the fake stack and
+// expects a working flag, help text and completion with no CLI change.
+func TestSchemaDrivesFlagsHelpAndCompletion(t *testing.T) {
+	t.Parallel()
+
+	fake := scaffoldtest.NewFake()
+	fake.Desc.Schema.Options = append(fake.Desc.Schema.Options, option.Option{
+		ID: "color", Kind: option.Enum, Default: "red", Description: "Favorite color",
+		Choices: []option.Choice{{ID: "red"}, {ID: "green"}, {ID: "blue"}},
+	})
+	g := fakeGenerator(t, fake)
+
+	parent := t.TempDir()
+	r := run(t, g, "new", "fake", filepath.Join(parent, "demo"), "--color=green", "--dry-run")
+	if r.code != cli.ExitOK {
+		t.Errorf("flag not accepted: %+v", r)
+	}
+	r = run(t, g, "new", "fake", filepath.Join(parent, "demo"), "--color=pink", "--dry-run")
+	if r.code != cli.ExitUsage || !strings.Contains(r.stderr, `"pink"`) {
+		t.Errorf("invalid value accepted: %+v", r)
+	}
+
+	help := run(t, g, "new", "fake", "--help")
+	for _, want := range []string{"--color", "Favorite color", "red, green, blue"} {
+		if !strings.Contains(help.stderr, want) {
+			t.Errorf("help missing %q:\n%s", want, help.stderr)
+		}
+	}
+
+	comp := run(t, g, "__complete", "new", "fake", "--color", "")
+	for _, want := range []string{"red", "green", "blue"} {
+		if !strings.Contains(comp.stdout, want+"\n") {
+			t.Errorf("completion missing %q:\n%s", want, comp.stdout)
+		}
+	}
+}
+
+func TestMultiEnumCompletionCompletesCommaLists(t *testing.T) {
+	t.Parallel()
+
+	comp := run(t, fakeGenerator(t), "__complete", "new", "fake", "--extras", "alpha,")
+	for _, want := range []string{"alpha,beta\tBeta\n", "alpha,one\tOne\n"} {
+		if !strings.Contains(comp.stdout, want) {
+			t.Errorf("completion missing %q:\n%s", want, comp.stdout)
+		}
+	}
+	if strings.Contains(comp.stdout, "alpha,alpha") {
+		t.Errorf("completion repeats a chosen value:\n%s", comp.stdout)
+	}
+}
+
+func TestStackCompletionForNew(t *testing.T) {
+	t.Parallel()
+
+	comp := run(t, fakeGenerator(t), "__complete", "new", "")
+	if !strings.Contains(comp.stdout, "fake") {
+		t.Errorf("completion = %q", comp.stdout)
+	}
+}

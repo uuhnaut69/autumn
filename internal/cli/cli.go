@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -67,7 +68,8 @@ func Run(ctx context.Context, args []string, streams Streams) int {
 }
 
 func runWith(ctx context.Context, env Env, args []string, streams Streams) int {
-	root := newRootCmd(env, streams)
+	// cobra carries ctx: ExecuteContextC sets it and every RunE reads cmd.Context().
+	root := newRootCmd(env, streams) //nolint:contextcheck // see above
 	root.SetArgs(args)
 	cmd, err := root.ExecuteContextC(ctx)
 	if err == nil {
@@ -83,6 +85,12 @@ func report(cmd *cobra.Command, err error, streams Streams) int {
 		return ExitOK
 	case errors.Is(err, context.Canceled):
 		return ExitInterrupted
+	case isInputError(err):
+		_, _ = fmt.Fprintf(streams.Err, "%s: %s\n", name, describeInputError(err))
+		if cmd != nil {
+			_, _ = fmt.Fprintf(streams.Err, "\nRun '%s --help' for usage.\n", cmd.CommandPath())
+		}
+		return ExitUsage
 	case isUsage(err):
 		_, _ = fmt.Fprintf(streams.Err, "%s: %v\n\n", name, err)
 		if cmd != nil {
@@ -96,14 +104,36 @@ func report(cmd *cobra.Command, err error, streams Streams) int {
 }
 
 func isUsage(err error) bool {
-	if _, ok := errors.AsType[*usageError](err); ok {
-		return true
-	}
+	_, ok := errors.AsType[*usageError](err)
+	return ok
+}
+
+// isInputError reports errors about values rather than command syntax:
+// invalid option values or an unknown stack.
+func isInputError(err error) bool {
 	if _, ok := errors.AsType[*option.ValidationError](err); ok {
 		return true
 	}
 	_, ok := errors.AsType[*scaffold.UnknownStackError](err)
 	return ok
+}
+
+// describeInputError renders validation problems against flag names.
+func describeInputError(err error) string {
+	verr, ok := errors.AsType[*option.ValidationError](err)
+	if !ok {
+		return err.Error()
+	}
+	var b strings.Builder
+	b.WriteString("invalid input:")
+	for _, p := range verr.Problems {
+		flags := strings.Split(p.Option, ", ")
+		for i, f := range flags {
+			flags[i] = "--" + f
+		}
+		fmt.Fprintf(&b, "\n  %s: %s", strings.Join(flags, ", "), p.Message)
+	}
+	return b.String()
 }
 
 func newRootCmd(env Env, streams Streams) *cobra.Command {
@@ -144,7 +174,7 @@ func newRootCmd(env Env, streams Streams) *cobra.Command {
 		return &usageError{msg: err.Error()}
 	})
 
-	root.AddCommand(newListCmd(env, streams))
+	root.AddCommand(newListCmd(env, streams), newNewCmd(env, streams))
 	return root
 }
 

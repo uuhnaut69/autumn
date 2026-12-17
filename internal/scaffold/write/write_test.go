@@ -233,3 +233,27 @@ func TestList(t *testing.T) {
 		t.Errorf("List =\n%s\nwant\n%s", buf.String(), want)
 	}
 }
+
+func TestCheck(t *testing.T) {
+	t.Parallel()
+
+	parent := t.TempDir()
+	if err := write.Check(filepath.Join(parent, "new")); err != nil {
+		t.Errorf("new target: %v", err)
+	}
+	if err := write.Check(parent); err != nil {
+		t.Errorf("empty target: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(parent, "f"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := write.Check(parent); !errors.Is(err, write.ErrTargetNotEmpty) {
+		t.Errorf("non-empty target: %v", err)
+	}
+	if err := write.Check(filepath.Join(parent, "f")); err == nil {
+		t.Error("file target accepted")
+	}
+	if err := write.Check(filepath.Join(parent, "missing", "x")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("missing parent: %v", err)
+	}
+}

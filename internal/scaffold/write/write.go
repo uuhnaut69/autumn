@@ -28,35 +28,53 @@ func Write(ctx context.Context, dir string, tree *filetree.Tree) error {
 	return writeTree(ctx, dir, tree, nil)
 }
 
-func writeTree(ctx context.Context, dir string, tree *filetree.Tree, hook func(int) error) error {
-	dir = filepath.Clean(dir)
+// Check reports whether dir can be written: it must be absent with an
+// existing parent, or an empty directory. Write checks again; Check lets
+// callers fail before doing any work.
+func Check(dir string) error {
+	_, err := target(filepath.Clean(dir))
+	return err
+}
+
+// target inspects dir and reports whether it already exists (and is empty).
+func target(dir string) (exists bool, err error) {
 	fi, err := os.Stat(dir)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return writeNew(ctx, dir, tree, hook)
+		if _, perr := os.Stat(filepath.Dir(dir)); perr != nil {
+			return false, fmt.Errorf("parent directory: %w", perr)
+		}
+		return false, nil
 	case err != nil:
-		return err
+		return false, err
 	case !fi.IsDir():
-		return fmt.Errorf("%s: not a directory", dir)
+		return false, fmt.Errorf("%s: not a directory", dir)
 	}
-
 	empty, err := isEmpty(dir)
+	if err != nil {
+		return false, err
+	}
+	if !empty {
+		return false, fmt.Errorf("%s: %w", dir, ErrTargetNotEmpty)
+	}
+	return true, nil
+}
+
+func writeTree(ctx context.Context, dir string, tree *filetree.Tree, hook func(int) error) error {
+	dir = filepath.Clean(dir)
+	exists, err := target(dir)
 	if err != nil {
 		return err
 	}
-	if !empty {
-		return fmt.Errorf("%s: %w", dir, ErrTargetNotEmpty)
+	if exists {
+		return writeInPlace(ctx, dir, tree, hook)
 	}
-	return writeInPlace(ctx, dir, tree, hook)
+	return writeNew(ctx, dir, tree, hook)
 }
 
 // writeNew writes into a hidden temporary sibling, then renames it.
 func writeNew(ctx context.Context, dir string, tree *filetree.Tree, hook func(int) error) (err error) {
-	parent := filepath.Dir(dir)
-	if _, statErr := os.Stat(parent); statErr != nil {
-		return fmt.Errorf("parent directory: %w", statErr)
-	}
-	tmp, err := os.MkdirTemp(parent, "."+filepath.Base(dir)+".autumn-*")
+	tmp, err := os.MkdirTemp(filepath.Dir(dir), "."+filepath.Base(dir)+".autumn-*")
 	if err != nil {
 		return err
 	}
