@@ -20,6 +20,19 @@ git hooks with [lefthook](https://lefthook.dev). Other dev tools (`govulncheck`,
 3. Run `make fmt` and then `make check` (this is what CI runs).
 4. Open a pull request.
 
+### End-to-end builds (`make e2e`)
+
+`make e2e` builds the binary, generates real projects and builds each one with
+its own wrapper (`./gradlew build` or `./mvnw verify`). It needs **JDK 25 or
+newer on `PATH`** and network access to Maven Central and
+services.gradle.org. It runs locally only: neither `make test`, `make check`
+nor CI runs it. Run it before merging any change under
+`internal/ecosystems/jvm`, `internal/stacks/spring` or
+`internal/scaffold/render`.
+
+Cases are rows of the `cases` table in `test/e2e/e2e_test.go`: adding one is
+a single row of flags plus the build command.
+
 Hooks run `fmt-check` + `lint` on commit and `test` on push. To skip them in an
 emergency, use `LEFTHOOK=0 git commit ...`. CI will still run.
 
@@ -31,7 +44,7 @@ emergency, use `LEFTHOOK=0 git commit ...`. CI will still run.
 | `internal/cli/` | Argument parsing, command dispatch, exit codes. |
 | `internal/version/` | Build version (`-ldflags`, falling back to build info). |
 | `internal/config/` | Configuration loading (reserved). |
-| `test/` | End-to-end tests against the built binary (reserved). |
+| `test/e2e/` | End-to-end builds of generated projects (`make e2e`, build tag `e2e`). |
 | `docs/adr/` | Architecture decision records. |
 | `scripts/` | Helper scripts used by the Makefile. |
 

@@ -58,6 +58,10 @@ lint-fix: $(GOLANGCI_LINT) ## Run linters and apply automatic fixes
 test: ## Run unit tests with the race detector
 	go test -race -shuffle=on -count=1 ./...
 
+.PHONY: e2e
+e2e: ## Build generated projects with a real JDK (local only: JDK 25 on PATH, network)
+	go test -tags e2e -count=1 -timeout 60m -parallel 4 -v ./test/e2e/...
+
 .PHONY: cover
 cover: ## Run tests with coverage and print a summary
 	go test -race -shuffle=on -count=1 -covermode=atomic -coverprofile=coverage.out ./...

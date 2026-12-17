@@ -5,6 +5,7 @@ version: "2"
 run:
   timeout: 5m
   tests: true
+  build-tags: [e2e] # lint test/e2e too; `make test` never runs it
 
 linters:
   default: standard # errcheck, govet, ineffassign, staticcheck, unused
@@ -169,6 +170,8 @@ linters:
       - std-error-handling
     rules:
       - path: ^cmd/
+        linters: [forbidigo]
+      - path: ^test/ # the e2e harness is its own program: TestMain exits
         linters: [forbidigo]
       - path: _test\.go
         linters: [gosec, unparam]
