@@ -26,7 +26,7 @@ func writeStack(w io.Writer, d *scaffold.Descriptor) error {
 		if o.Description != "" {
 			ew.printf("      %s\n", o.Description)
 		}
-		if o.Required {
+		if o.Required && o.Default == nil && o.Derive == nil {
 			ew.printf("      required\n")
 		}
 		if def := describeDefault(o); def != "" {

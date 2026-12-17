@@ -1,0 +1,81 @@
+// Package spring is the Spring Boot stack.
+package spring
+
+import (
+	"context"
+	"embed"
+	"fmt"
+
+	"github.com/uuhnaut69/autumn/internal/ecosystems/jvm"
+	"github.com/uuhnaut69/autumn/internal/scaffold"
+	"github.com/uuhnaut69/autumn/internal/scaffold/option"
+	"github.com/uuhnaut69/autumn/internal/scaffold/render"
+)
+
+// Option IDs specific to Spring.
+const (
+	optionPackaging    = "packaging"
+	optionConfigFormat = "config-format"
+)
+
+//go:embed all:templates
+var templates embed.FS
+
+// Stack is the Spring Boot stack.
+type Stack struct {
+	catalog  *catalog
+	renderer *render.Renderer
+}
+
+// New returns the Spring stack over its bundled catalog.
+func New() (*Stack, error) {
+	c, err := loadCatalog()
+	if err != nil {
+		return nil, err
+	}
+	r, err := render.New(funcs)
+	if err != nil {
+		return nil, err
+	}
+	return &Stack{catalog: c, renderer: r}, nil
+}
+
+// Descriptor implements scaffold.Stack.
+func (s *Stack) Descriptor() scaffold.Descriptor {
+	return scaffold.Descriptor{
+		ID:          "spring",
+		Name:        "Spring Boot",
+		Kind:        scaffold.Backend,
+		Description: fmt.Sprintf("Spring Boot %s application", s.catalog.BootVersion),
+		Schema: option.Schema{Options: []option.Option{
+			scaffold.NameOption(),
+			scaffold.DescriptionOption("Demo project for Spring Boot"),
+			jvm.GroupOption(),
+			jvm.ArtifactOption(),
+			jvm.PackageOption(),
+			jvm.ProjectVersionOption(),
+			jvm.BuildOption(jvm.GradleKotlin),
+			jvm.LanguageOption(jvm.Java),
+			jvm.JavaVersionOption(s.catalog.Java.Default, s.catalog.Java.Versions),
+			{
+				ID: optionPackaging, Title: "Packaging", Description: "Packaging",
+				Kind: option.Enum, Default: "jar",
+				Choices: []option.Choice{{ID: "jar", Name: "Jar"}},
+			},
+			{
+				ID: optionConfigFormat, Title: "Configuration", Description: "Configuration file format",
+				Kind: option.Enum, Default: "properties",
+				Choices: []option.Choice{{ID: "properties", Name: "Properties"}},
+			},
+		}},
+	}
+}
+
+// Generate implements scaffold.Stack.
+func (s *Stack) Generate(ctx context.Context, in option.Values, p *scaffold.Project) error {
+	cfg, err := newConfig(in, s.catalog)
+	if err != nil {
+		return fmt.Errorf("spring: resolving config: %w", err)
+	}
+	return scaffold.Contribute(ctx, cfg, p, s.contributors()...)
+}

@@ -1,0 +1,81 @@
+package spring_test
+
+import (
+	"maps"
+	"testing"
+
+	"github.com/uuhnaut69/autumn/internal/scaffold"
+	"github.com/uuhnaut69/autumn/internal/scaffold/filetree"
+	"github.com/uuhnaut69/autumn/internal/scaffold/scaffoldtest"
+	"github.com/uuhnaut69/autumn/internal/stacks/spring"
+)
+
+// generate runs the Spring stack through the engine with the given flags
+// on top of name=demo.
+func generate(t *testing.T, values map[string]any) *filetree.Tree {
+	t.Helper()
+	s, err := spring.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := scaffold.NewRegistry(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := scaffold.NewGenerator(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := map[string]any{"name": "demo"}
+	maps.Copy(in, values)
+	res, err := g.Generate(t.Context(), scaffold.Request{Stack: "spring", Values: in})
+	if err != nil {
+		t.Fatalf("Generate(%v): %v", in, err)
+	}
+	return res.Project.Tree
+}
+
+func TestDefaultProjectSources(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, nil)
+	scaffoldtest.AssertPaths(t, tree, []string{
+		"src/main/java/com/example/demo/DemoApplication.java",
+		"src/test/java/com/example/demo/DemoApplicationTests.java",
+		"src/main/resources/application.properties",
+	}, []string{"src/main/resources/application.yaml"})
+
+	scaffoldtest.AssertContains(t, tree, "src/main/java/com/example/demo/DemoApplication.java",
+		"package com.example.demo;\n",
+		"@SpringBootApplication\npublic class DemoApplication {",
+		"SpringApplication.run(DemoApplication.class, args);",
+	)
+	scaffoldtest.AssertContains(t, tree, "src/test/java/com/example/demo/DemoApplicationTests.java",
+		"package com.example.demo;\n",
+		"@SpringBootTest\nclass DemoApplicationTests {",
+		"void contextLoads() {",
+	)
+	if got := scaffoldtest.Content(t, tree, "src/main/resources/application.properties"); got != "spring.application.name=demo\n" {
+		t.Errorf("application.properties = %q", got)
+	}
+}
+
+func TestCustomCoordinatesShapeTheSources(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, map[string]any{"name": "my-service", "group": "org.acme", "package": "org.acme.svc"})
+	scaffoldtest.AssertPaths(t, tree, []string{
+		"src/main/java/org/acme/svc/MyServiceApplication.java",
+		"src/test/java/org/acme/svc/MyServiceApplicationTests.java",
+	}, nil)
+	scaffoldtest.AssertContains(t, tree, "src/main/java/org/acme/svc/MyServiceApplication.java", "package org.acme.svc;")
+	scaffoldtest.AssertContains(t, tree, "src/main/resources/application.properties", "spring.application.name=my-service\n")
+}
+
+func TestApplicationNameIsEscapedForProperties(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, map[string]any{"name": "Demo App: v2", "artifact": "demo"})
+	scaffoldtest.AssertContains(t, tree, "src/main/resources/application.properties", "spring.application.name=Demo App: v2\n")
+	scaffoldtest.AssertPaths(t, tree, []string{"src/main/java/com/example/demo/DemoAppV2Application.java"}, nil)
+}

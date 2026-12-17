@@ -109,3 +109,23 @@ func TestLanguages(t *testing.T) {
 		t.Error("unknown language accepted")
 	}
 }
+
+func TestClassName(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct{ in, want string }{
+		{"demo", "Demo"},
+		{"demo-app", "DemoApp"},
+		{"my_service v2", "MyServiceV2"},
+		{"DemoService", "DemoService"},
+		{"2fast", "App2fast"},
+		{"café", "Caf"},
+		{"---", "App"},
+		{"class", "Class"},
+	}
+	for _, tt := range tests {
+		if got := jvm.ClassName(tt.in); got != tt.want {
+			t.Errorf("ClassName(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}

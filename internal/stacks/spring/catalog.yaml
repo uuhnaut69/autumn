@@ -1,0 +1,8 @@
+# Spring stack catalog: the bundled metadata generation reads. Refreshed per
+# autumn release and verified against the official Spring Boot docs for the
+# pinned version. Decoded strictly: unknown fields are errors.
+boot-version: 4.2.0
+
+java:
+  default: "25"
+  versions: ["17", "21", "25", "27"]

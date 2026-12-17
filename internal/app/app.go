@@ -2,11 +2,18 @@
 // stacks and facets.
 package app
 
-import "github.com/uuhnaut69/autumn/internal/scaffold"
+import (
+	"github.com/uuhnaut69/autumn/internal/scaffold"
+	"github.com/uuhnaut69/autumn/internal/stacks/spring"
+)
 
 // New returns the generator over every production stack and facet.
 func New() (*scaffold.Generator, error) {
-	registry, err := scaffold.NewRegistry()
+	springStack, err := spring.New()
+	if err != nil {
+		return nil, err
+	}
+	registry, err := scaffold.NewRegistry(springStack)
 	if err != nil {
 		return nil, err
 	}

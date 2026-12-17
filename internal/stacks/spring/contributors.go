@@ -1,0 +1,27 @@
+package spring
+
+import (
+	"context"
+
+	"github.com/uuhnaut69/autumn/internal/scaffold"
+	"github.com/uuhnaut69/autumn/internal/scaffold/render"
+)
+
+// contributors is the one place that lists what Spring generates. Model
+// contributors come first; emitters run last, once the model is complete.
+func (s *Stack) contributors() []scaffold.Contributor[*config] {
+	return []scaffold.Contributor[*config]{
+		sourceLayers{s.renderer}, // lang/<l>, config/<f>
+	}
+}
+
+// sourceLayers renders the source and resource layers the config selects.
+type sourceLayers struct{ r *render.Renderer }
+
+func (c sourceLayers) Contribute(_ context.Context, cfg *config, p *scaffold.Project) error {
+	layers := []string{
+		"templates/lang/" + string(cfg.Language.ID),
+		"templates/config/" + cfg.ConfigFormat,
+	}
+	return c.r.Layers(templates, layers, cfg, p.Tree)
+}

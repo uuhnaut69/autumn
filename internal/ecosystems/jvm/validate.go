@@ -96,3 +96,32 @@ func DerivePackage(group, artifact string) string {
 	}
 	return strings.Join(segs, ".")
 }
+
+// ClassName turns free text into a PascalCase Java and Kotlin class name:
+// words split on anything but ASCII letters and digits, each capitalized,
+// with "App" prefixed when the result would be empty or start with a digit.
+// Capitalized names never collide with keywords.
+func ClassName(s string) string {
+	var b strings.Builder
+	upper := true
+	for _, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z':
+			if upper {
+				r -= 'a' - 'A'
+			}
+			b.WriteRune(r)
+			upper = false
+		case r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+			b.WriteRune(r)
+			upper = false
+		default:
+			upper = true
+		}
+	}
+	name := b.String()
+	if name == "" || (name[0] >= '0' && name[0] <= '9') {
+		name = "App" + name
+	}
+	return name
+}
