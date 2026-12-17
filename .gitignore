@@ -25,3 +25,6 @@ go.work.sum
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# VS Code workspace settings (local only)
+.vscode/
