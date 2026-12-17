@@ -251,3 +251,36 @@ func TestNewReportsCrossOptionConstraints(t *testing.T) {
 		t.Errorf("got %+v", r)
 	}
 }
+
+// cancelOnWrite cancels a context the first time it is written to.
+type cancelOnWrite struct {
+	bytes.Buffer
+	cancel context.CancelFunc
+}
+
+func (w *cancelOnWrite) Write(p []byte) (int, error) {
+	w.cancel()
+	return w.Buffer.Write(p)
+}
+
+// An interrupt that arrives after the project is in place, while the
+// summary prints, does not turn the run into a failure.
+func TestNewInterruptedAfterWritingSucceeds(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	target := filepath.Join(t.TempDir(), "demo")
+	stderr := &cancelOnWrite{cancel: cancel}
+
+	code := cli.RunWith(ctx, cli.Env{Generator: fakeGenerator(t)},
+		[]string{"new", "fake", target, "--no-input"},
+		cli.Streams{In: strings.NewReader(""), Out: &bytes.Buffer{}, Err: stderr})
+
+	if code != cli.ExitOK {
+		t.Errorf("exit code = %d, want %d; stderr:\n%s", code, cli.ExitOK, stderr.String())
+	}
+	if _, err := os.Stat(target); err != nil {
+		t.Errorf("project missing: %v", err)
+	}
+}

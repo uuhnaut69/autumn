@@ -31,7 +31,7 @@ const (
 	ExitOK          = 0   // success
 	ExitError       = 1   // runtime failure
 	ExitUsage       = 2   // invalid flags or arguments
-	ExitInterrupted = 130 // terminated by SIGINT/SIGTERM (128 + SIGINT)
+	ExitInterrupted = 130 // interrupted (SIGINT, SIGTERM or a canceled prompt); 128 + SIGINT
 )
 
 // usageError marks errors caused by invalid invocation; Run reports them
@@ -73,13 +73,15 @@ func Run(ctx context.Context, args []string, streams Streams) int {
 }
 
 func runWith(ctx context.Context, env Env, args []string, streams Streams) int {
+	// Interrupted before anything ran. Once a command runs, its own result
+	// decides the exit code: a late interrupt does not undo finished work.
+	if ctx.Err() != nil {
+		return ExitInterrupted
+	}
 	// cobra carries ctx: ExecuteContextC sets it and every RunE reads cmd.Context().
 	root := newRootCmd(env, streams) //nolint:contextcheck // see above
 	root.SetArgs(args)
 	cmd, err := root.ExecuteContextC(ctx)
-	if err == nil {
-		err = ctx.Err()
-	}
 	return report(cmd, err, streams)
 }
 
