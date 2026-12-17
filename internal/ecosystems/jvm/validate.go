@@ -27,13 +27,14 @@ var reserved = func() map[string]bool {
 }()
 
 var (
-	identifier = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
+	identifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	coordinate = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
 	version    = regexp.MustCompile(`^[A-Za-z0-9_.+-]+$`)
 )
 
 // ValidatePackage reports whether s is a package name usable from both Java
-// and Kotlin: dot-separated ASCII identifiers, none of them a keyword.
+// and Kotlin: dot-separated ASCII identifiers, none of them a keyword. "$"
+// is legal in Java but not in Kotlin, so it is refused.
 func ValidatePackage(s string) error {
 	if s == "" {
 		return errors.New("must not be empty")
@@ -45,7 +46,7 @@ func ValidatePackage(s string) error {
 		case reserved[seg]:
 			return fmt.Errorf("%q: segment %q is a reserved keyword", s, seg)
 		case !identifier.MatchString(seg):
-			return fmt.Errorf("%q: segment %q is not a valid identifier (ASCII letters, digits, _ and $, not starting with a digit)", s, seg)
+			return fmt.Errorf("%q: segment %q is not a valid identifier (ASCII letters, digits and _, not starting with a digit)", s, seg)
 		}
 	}
 	return nil

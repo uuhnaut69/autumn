@@ -9,7 +9,7 @@ import (
 func TestValidatePackage(t *testing.T) {
 	t.Parallel()
 
-	valid := []string{"com.example.demo", "demo", "com.example.my_app", "org.acme.v2", "a.B.c", "_x.y", "dollar$ok"}
+	valid := []string{"com.example.demo", "demo", "com.example.my_app", "org.acme.v2", "a.B.c", "_x.y"}
 	for _, s := range valid {
 		if err := jvm.ValidatePackage(s); err != nil {
 			t.Errorf("ValidatePackage(%q) = %v, want nil", s, err)
@@ -19,6 +19,7 @@ func TestValidatePackage(t *testing.T) {
 		"", "com..example", ".com", "com.", "com.example.demo-app", "com.2fast",
 		"com.class", "com.example.int", "org.null", "com.true", "com.fun", "com.val",
 		"café.app", "com example", "com/example", "_",
+		"dollar$notkotlin", "$", "com.a$b",
 	}
 	for _, s := range invalid {
 		if err := jvm.ValidatePackage(s); err == nil {
