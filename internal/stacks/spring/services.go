@@ -3,7 +3,10 @@ package spring
 import (
 	"context"
 	"errors"
+	"fmt"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/uuhnaut69/autumn/internal/facets/compose"
@@ -18,6 +21,19 @@ type service struct {
 	ID string `yaml:"id"`
 	// Compose is the service in compose.yaml; its name is the service ID.
 	Compose *composeService `yaml:"compose"`
+	// Testcontainers is the container tests start for the service.
+	Testcontainers *testcontainersService `yaml:"testcontainers"`
+}
+
+// testcontainersService is a Testcontainers container: a module class, or
+// a generic container exposing ports that Spring Boot matches by image
+// name.
+type testcontainersService struct {
+	Image    string   `yaml:"image"`
+	Class    string   `yaml:"class"`    // fully qualified module class
+	Artifact string   `yaml:"artifact"` // org.testcontainers module, if any
+	Ports    []string `yaml:"ports"`    // exposed ports of a generic container
+	Docs     string   `yaml:"docs"`
 }
 
 type composeService struct {
@@ -31,14 +47,32 @@ func (s *service) validate() error {
 	if !option.IsKebab(s.ID) {
 		errs = append(errs, errors.New("id is not kebab-case"))
 	}
-	switch {
-	case s.Compose == nil:
-		errs = append(errs, errors.New("compose is required"))
-	case s.Compose.Image == "":
+	if s.Compose == nil && s.Testcontainers == nil {
+		errs = append(errs, errors.New("needs compose, testcontainers or both"))
+	}
+	if s.Compose != nil && s.Compose.Image == "" {
 		errs = append(errs, errors.New("compose.image is required"))
+	}
+	if tc := s.Testcontainers; tc != nil {
+		if tc.Image == "" {
+			errs = append(errs, errors.New("testcontainers.image is required"))
+		}
+		if (tc.Class == "") == (len(tc.Ports) == 0) {
+			errs = append(errs, errors.New("testcontainers needs exactly one of class and ports"))
+		}
+		if tc.Class != "" && !qualifiedClass.MatchString(tc.Class) {
+			errs = append(errs, fmt.Errorf("testcontainers.class %q is not a qualified class name", tc.Class))
+		}
+		for _, port := range tc.Ports {
+			if _, err := strconv.Atoi(port); err != nil {
+				errs = append(errs, fmt.Errorf("testcontainers port %q is not a number", port))
+			}
+		}
 	}
 	return errors.Join(errs...)
 }
+
+var qualifiedClass = regexp.MustCompile(`^([a-z][a-z0-9_]*\.)+[A-Z][A-Za-z0-9_]*$`)
 
 // service returns the catalog service with the ID, or nil.
 func (c *catalog) service(id string) *service {

@@ -1,0 +1,11 @@
+package {{ .Package }};
+
+import org.springframework.boot.SpringApplication;
+
+public class Test{{ .AppClass }} {
+
+	public static void main(String[] args) {
+		SpringApplication.from({{ .AppClass }}::main).with(TestcontainersConfiguration.class).run(args);
+	}
+
+}

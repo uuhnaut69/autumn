@@ -27,6 +27,11 @@ type config struct {
 	// plugin version.
 	DependencyManagementVersion string
 
+	// Containers are the Testcontainers beans, and ContainerImports the
+	// classes they use, sorted; both are empty without testcontainers.
+	Containers       []container
+	ContainerImports []string
+
 	// build accumulates the build model; the buildFile contributor emits it.
 	build *jvm.Build
 	// values are the resolved options, for catalog selectors.

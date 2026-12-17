@@ -122,7 +122,7 @@ This is the ordered index.
 - [x] Task 26: The remaining dependencies that need no services (M)
 - [x] Task 27: `compose` facet (S)
 - [x] Task 28: Service-backed dependencies and Docker Compose in Spring (M)
-- [ ] Task 29: Testcontainers support, plus the every-dependency e2e case (M)
+- [x] Task 29: Testcontainers support, plus the every-dependency e2e case (M)
 
 ### Checkpoint E: Catalog complete (spec success criteria 3, 4 and 5)
 

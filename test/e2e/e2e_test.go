@@ -45,7 +45,9 @@ var (
 	serviceDeps = "postgresql,mysql,mariadb,data-redis,data-mongodb,kafka,rabbitmq,docker-compose"
 	// dataDeps are the other entries that need no services.
 	dataDeps = "thymeleaf,security,oauth2-client,oauth2-resource-server,jdbc,data-jdbc,data-jpa,flyway,liquibase,h2,cache,prometheus"
-	cases    = []testCase{
+	// allDeps is the whole catalog (TestCatalogHoldsTheV1Set pins it).
+	allDeps = webDeps + "," + dataDeps + "," + serviceDeps + ",testcontainers"
+	cases   = []testCase{
 		{name: "default", command: gradleBuild},
 		{name: "gradle-groovy-java", args: []string{"--build=gradle-groovy"}, command: gradleBuild},
 		{name: "maven-java", args: []string{"--build=maven"}, command: mavenBuild},
@@ -67,6 +69,9 @@ var (
 		{name: "deps-jpa-liquibase-h2", args: []string{"--dependencies=data-jpa,liquibase,h2", "--language=kotlin"}, command: gradleBuild},
 		{name: "deps-services-gradle-java", args: []string{"--dependencies=" + serviceDeps}, command: gradleCompile},
 		{name: "deps-services-maven-kotlin", args: []string{"--dependencies=" + serviceDeps, "--build=maven", "--language=kotlin"}, command: mavenCompile},
+		// Every catalog dependency, per language (spec success criterion 3).
+		{name: "deps-all-gradle-java", args: []string{"--dependencies=" + allDeps}, command: gradleCompile},
+		{name: "deps-all-maven-kotlin", args: []string{"--dependencies=" + allDeps, "--build=maven", "--language=kotlin"}, command: mavenCompile},
 		{name: "yaml-config", args: []string{"--config-format=yaml"}, command: gradleBuild},
 		{name: "war-maven-kotlin", args: []string{"--packaging=war", "--build=maven", "--language=kotlin"}, command: mavenBuild},
 	}

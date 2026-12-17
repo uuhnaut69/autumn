@@ -1,0 +1,25 @@
+package {{ .Package }}
+
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.context.annotation.Bean
+{{- range .ContainerImports }}
+import {{ . }}
+{{- end }}
+
+@TestConfiguration(proxyBeanMethods = false)
+class TestcontainersConfiguration {
+{{ range .Containers }}
+	@Bean
+	@ServiceConnection{{ with .ConnectionName }}(name = {{ kotlinString . }}){{ end }}
+{{- if .Generic }}
+	fun {{ .Bean }}(): GenericContainer<*> {
+		return GenericContainer(DockerImageName.parse({{ kotlinString .Image }})).withExposedPorts({{ .ExposedPorts }})
+	}
+{{- else }}
+	fun {{ .Bean }}(): {{ .SimpleName }} {
+		return {{ .SimpleName }}(DockerImageName.parse({{ kotlinString .Image }}))
+	}
+{{- end }}
+{{ end }}
+}

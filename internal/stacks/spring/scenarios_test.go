@@ -488,6 +488,10 @@ var dependencyArtifacts = map[string]map[string][]artifactWant{
 		{"org.springframework.boot", "spring-boot-starter-rabbitmq-test", jvm.Test},
 	}},
 	"docker-compose": {"java": {{"org.springframework.boot", "spring-boot-docker-compose", jvm.DevelopmentOnly}}},
+	"testcontainers": {"java": {
+		{"org.springframework.boot", "spring-boot-testcontainers", jvm.Test},
+		{"org.testcontainers", "testcontainers-junit-jupiter", jvm.Test},
+	}},
 	"configuration-processor": {
 		// Without kapt a Java annotation processor does nothing for Kotlin
 		// sources, so Kotlin projects leave it out.
@@ -682,7 +686,11 @@ func TestDependencyHelpLinks(t *testing.T) {
 		"kafka":          {"[Apache Kafka support](" + docs + "reference/messaging/kafka.html)"},
 		"rabbitmq":       {"[RabbitMQ support](" + docs + "reference/messaging/amqp.html#messaging.amqp.rabbitmq)", "[Messaging with RabbitMQ](https://spring.io/guides/gs/messaging-rabbitmq/)"},
 		"docker-compose": {"[Docker Compose support](" + docs + "reference/features/dev-services.html#features.dev-services.docker-compose)"},
-		"prometheus":     {"[Prometheus](" + docs + "reference/actuator/metrics.html#actuator.metrics.export.prometheus)"},
+		"testcontainers": {
+			"[Testcontainers support](" + docs + "reference/testing/testcontainers.html)",
+			"[Testcontainers at development time](" + docs + "reference/features/dev-services.html#features.dev-services.testcontainers)",
+		},
+		"prometheus": {"[Prometheus](" + docs + "reference/actuator/metrics.html#actuator.metrics.export.prometheus)"},
 	}
 	for id, want := range links {
 		scaffoldtest.AssertContains(t, generate(t, map[string]any{"dependencies": []string{id}}), "HELP.md", want...)
@@ -822,4 +830,148 @@ func TestFlywayDatabaseModules(t *testing.T) {
 	if n := strings.Count(both, "flyway-mysql"); n != 1 {
 		t.Errorf("flyway-mysql appears %d times", n)
 	}
+}
+
+// testcontainersBeans are the container beans each service-backed entry
+// adds with testcontainers, as Java and Kotlin declare them.
+var testcontainersBeans = map[string]struct {
+	module, java, kotlin string
+}{
+	"postgresql": {
+		"testcontainers-postgresql",
+		"\t@Bean\n\t@ServiceConnection\n\tPostgreSQLContainer postgresContainer() {\n\t\treturn new PostgreSQLContainer(DockerImageName.parse(\"postgres:latest\"));\n\t}\n",
+		"\t@Bean\n\t@ServiceConnection\n\tfun postgresContainer(): PostgreSQLContainer {\n\t\treturn PostgreSQLContainer(DockerImageName.parse(\"postgres:latest\"))\n\t}\n",
+	},
+	"mysql": {
+		"testcontainers-mysql",
+		"\tMySQLContainer mysqlContainer() {\n\t\treturn new MySQLContainer(DockerImageName.parse(\"mysql:latest\"));",
+		"\tfun mysqlContainer(): MySQLContainer {\n\t\treturn MySQLContainer(DockerImageName.parse(\"mysql:latest\"))",
+	},
+	"mariadb": {
+		"testcontainers-mariadb",
+		"\tMariaDBContainer mariadbContainer() {\n\t\treturn new MariaDBContainer(DockerImageName.parse(\"mariadb:latest\"));",
+		"\tfun mariadbContainer(): MariaDBContainer {\n\t\treturn MariaDBContainer(DockerImageName.parse(\"mariadb:latest\"))",
+	},
+	"data-mongodb": {
+		"testcontainers-mongodb",
+		"\tMongoDBContainer mongodbContainer() {\n\t\treturn new MongoDBContainer(DockerImageName.parse(\"mongo:latest\"));",
+		"\tfun mongodbContainer(): MongoDBContainer {\n\t\treturn MongoDBContainer(DockerImageName.parse(\"mongo:latest\"))",
+	},
+	"kafka": {
+		"testcontainers-kafka",
+		"\tKafkaContainer kafkaContainer() {\n\t\treturn new KafkaContainer(DockerImageName.parse(\"apache/kafka-native:latest\"));",
+		"\tfun kafkaContainer(): KafkaContainer {\n\t\treturn KafkaContainer(DockerImageName.parse(\"apache/kafka-native:latest\"))",
+	},
+	"rabbitmq": {
+		"testcontainers-rabbitmq",
+		"\tRabbitMQContainer rabbitmqContainer() {\n\t\treturn new RabbitMQContainer(DockerImageName.parse(\"rabbitmq:latest\"));",
+		"\tfun rabbitmqContainer(): RabbitMQContainer {\n\t\treturn RabbitMQContainer(DockerImageName.parse(\"rabbitmq:latest\"))",
+	},
+	// Testcontainers has no Redis module in Boot's dependency management,
+	// so Redis is a generic container that Boot matches by name.
+	"data-redis": {
+		"",
+		"\t@Bean\n\t@ServiceConnection(name = \"redis\")\n\tGenericContainer<?> redisContainer() {\n\t\treturn new GenericContainer<>(DockerImageName.parse(\"redis:latest\")).withExposedPorts(6379);\n\t}\n",
+		"\t@Bean\n\t@ServiceConnection(name = \"redis\")\n\tfun redisContainer(): GenericContainer<*> {\n\t\treturn GenericContainer(DockerImageName.parse(\"redis:latest\")).withExposedPorts(6379)\n\t}\n",
+	},
+}
+
+func TestTestcontainersBeans(t *testing.T) {
+	t.Parallel()
+
+	for id, want := range testcontainersBeans {
+		for _, lang := range []string{"java", "kotlin"} {
+			t.Run(id+"/"+lang, func(t *testing.T) {
+				t.Parallel()
+				dir, ext, bean := "src/test/java/com/example/demo/", ".java", want.java
+				if lang == "kotlin" {
+					dir, ext, bean = "src/test/kotlin/com/example/demo/", ".kt", want.kotlin
+				}
+				tree := generate(t, map[string]any{"dependencies": []string{id, "testcontainers"}, "language": lang})
+				scaffoldtest.AssertContains(t, tree, dir+"TestcontainersConfiguration"+ext,
+					"@TestConfiguration(proxyBeanMethods = false)\nclass TestcontainersConfiguration {", bean)
+				if want.module != "" {
+					assertBuildDependency(t, tree, "gradle-kotlin", artifactWant{"org.testcontainers", want.module, jvm.Test})
+				}
+				// Without testcontainers the service adds no container.
+				without := generate(t, map[string]any{"dependencies": []string{id}, "language": lang})
+				scaffoldtest.AssertPaths(t, without, nil, []string{dir + "TestcontainersConfiguration" + ext, dir + "TestDemoApplication" + ext})
+				scaffoldtest.AssertNotContains(t, without, "build.gradle.kts", "org.testcontainers")
+			})
+		}
+	}
+}
+
+func TestTestcontainersJava(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, map[string]any{"dependencies": []string{"postgresql", "data-redis", "testcontainers"}})
+	const dir = "src/test/java/com/example/demo/"
+	scaffoldtest.AssertContains(t, tree, dir+"TestcontainersConfiguration.java",
+		"package com.example.demo;\n",
+		"import org.springframework.boot.test.context.TestConfiguration;\n"+
+			"import org.springframework.boot.testcontainers.service.connection.ServiceConnection;\n"+
+			"import org.springframework.context.annotation.Bean;\n"+
+			"import org.testcontainers.containers.GenericContainer;\n"+
+			"import org.testcontainers.postgresql.PostgreSQLContainer;\n"+
+			"import org.testcontainers.utility.DockerImageName;\n",
+	)
+	scaffoldtest.AssertContains(t, tree, dir+"TestDemoApplication.java",
+		"public class TestDemoApplication {",
+		"SpringApplication.from(DemoApplication::main).with(TestcontainersConfiguration.class).run(args);",
+	)
+	scaffoldtest.AssertContains(t, tree, dir+"DemoApplicationTests.java",
+		"import org.springframework.context.annotation.Import;\n",
+		"@Import(TestcontainersConfiguration.class)\n@SpringBootTest\nclass DemoApplicationTests {",
+	)
+}
+
+func TestTestcontainersKotlin(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, map[string]any{"dependencies": []string{"postgresql", "testcontainers"}, "language": "kotlin"})
+	const dir = "src/test/kotlin/com/example/demo/"
+	scaffoldtest.AssertContains(t, tree, dir+"TestcontainersConfiguration.kt",
+		"package com.example.demo\n",
+		"import org.testcontainers.postgresql.PostgreSQLContainer\nimport org.testcontainers.utility.DockerImageName\n",
+	)
+	scaffoldtest.AssertNotContains(t, tree, dir+"TestcontainersConfiguration.kt", "GenericContainer")
+	scaffoldtest.AssertContains(t, tree, dir+"TestDemoApplication.kt",
+		"import org.springframework.boot.fromApplication\nimport org.springframework.boot.with\n",
+		"fun main(args: Array<String>) {\n\tfromApplication<DemoApplication>().with(TestcontainersConfiguration::class).run(*args)\n}",
+	)
+	scaffoldtest.AssertContains(t, tree, dir+"DemoApplicationTests.kt",
+		"@Import(TestcontainersConfiguration::class)\n@SpringBootTest\nclass DemoApplicationTests {")
+}
+
+func TestTestcontainersWithoutServices(t *testing.T) {
+	t.Parallel()
+
+	for _, lang := range []string{"java", "kotlin"} {
+		tree := generate(t, map[string]any{"dependencies": []string{"testcontainers", "web"}, "language": lang})
+		for _, p := range tree.Paths() {
+			if strings.Contains(p, "Testcontainers") || strings.Contains(p, "TestDemoApplication") {
+				t.Errorf("%s: unexpected %s", lang, p)
+			}
+		}
+		dir, ext := "src/test/java/com/example/demo/", ".java"
+		if lang == "kotlin" {
+			dir, ext = "src/test/kotlin/com/example/demo/", ".kt"
+		}
+		scaffoldtest.AssertNotContains(t, tree, dir+"DemoApplicationTests"+ext, "@Import", "TestcontainersConfiguration")
+		scaffoldtest.AssertNotContains(t, tree, "HELP.md", "## Testcontainers")
+	}
+}
+
+func TestTestcontainersHelp(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, map[string]any{"dependencies": []string{"postgresql", "kafka", "data-redis", "testcontainers"}})
+	scaffoldtest.AssertContains(t, tree, "HELP.md",
+		"## Testcontainers\n",
+		"- kafka: [`apache/kafka-native:latest`](https://hub.docker.com/r/apache/kafka-native), [module guide](https://java.testcontainers.org/modules/kafka/)\n",
+		"- postgres: [`postgres:latest`](https://hub.docker.com/_/postgres), [module guide](https://java.testcontainers.org/modules/databases/postgres/)\n",
+		"- redis: [`redis:latest`](https://hub.docker.com/_/redis), [generic container](https://java.testcontainers.org/features/creating_container/)\n",
+		"`TestDemoApplication`",
+	)
 }

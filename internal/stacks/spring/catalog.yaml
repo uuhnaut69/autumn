@@ -266,6 +266,7 @@ dependencies:
     name: Spring for Apache Kafka
     category: Messaging
     description: Publish, subscribe and process Kafka records.
+    service: kafka
     artifacts:
       - {group: org.springframework.boot, artifact: spring-boot-starter-kafka}
       - {group: org.springframework.boot, artifact: spring-boot-starter-kafka-test, scope: test}
@@ -316,37 +317,89 @@ dependencies:
       - {group: reference, title: Caching, docs: reference/io/caching.html}
       - {group: guide, title: Caching data with Spring, href: "https://spring.io/guides/gs/caching/"}
 
+  - id: testcontainers
+    name: Testcontainers
+    category: Testing
+    description: Throwaway containers for the selected services in tests and development.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-testcontainers, scope: test}
+      - {group: org.testcontainers, artifact: testcontainers-junit-jupiter, scope: test}
+    links:
+      - {group: reference, title: Testcontainers support, docs: reference/testing/testcontainers.html}
+      - {group: reference, title: Testcontainers at development time, docs: "reference/features/dev-services.html#features.dev-services.testcontainers"}
+
 # Backing services that dependencies refer to with `service:`. compose is
 # the compose.yaml service, named by the ID; images are Docker official
 # images, and Spring Boot's Docker Compose support recognizes them by name.
-# Credentials are local-development placeholders.
+# Credentials are local-development placeholders. testcontainers is the
+# container tests start: a Testcontainers 2 module class (artifact under
+# org.testcontainers), or a generic container with exposed ports.
 services:
   - id: postgres
     compose:
       image: postgres:latest
       ports: ["5432"]
       environment: {POSTGRES_DB: appdb, POSTGRES_USER: app, POSTGRES_PASSWORD: secret}
+    testcontainers:
+      image: postgres:latest
+      class: org.testcontainers.postgresql.PostgreSQLContainer
+      artifact: testcontainers-postgresql
+      docs: "https://java.testcontainers.org/modules/databases/postgres/"
   - id: mysql
     compose:
       image: mysql:latest
       ports: ["3306"]
       environment: {MYSQL_DATABASE: appdb, MYSQL_USER: app, MYSQL_PASSWORD: secret, MYSQL_ROOT_PASSWORD: root-secret}
+    testcontainers:
+      image: mysql:latest
+      class: org.testcontainers.mysql.MySQLContainer
+      artifact: testcontainers-mysql
+      docs: "https://java.testcontainers.org/modules/databases/mysql/"
   - id: mariadb
     compose:
       image: mariadb:latest
       ports: ["3306"]
       environment: {MARIADB_DATABASE: appdb, MARIADB_USER: app, MARIADB_PASSWORD: secret, MARIADB_ROOT_PASSWORD: root-secret}
+    testcontainers:
+      image: mariadb:latest
+      class: org.testcontainers.mariadb.MariaDBContainer
+      artifact: testcontainers-mariadb
+      docs: "https://java.testcontainers.org/modules/databases/mariadb/"
   - id: redis
     compose:
       image: redis:latest
       ports: ["6379"]
+    # No Redis module in Boot's dependency management: a generic container,
+    # which Spring Boot matches by its image name.
+    testcontainers:
+      image: redis:latest
+      ports: ["6379"]
+      docs: "https://java.testcontainers.org/features/creating_container/"
   - id: mongodb
     compose:
       image: mongo:latest
       ports: ["27017"]
       environment: {MONGO_INITDB_DATABASE: appdb, MONGO_INITDB_ROOT_USERNAME: app, MONGO_INITDB_ROOT_PASSWORD: secret}
+    testcontainers:
+      image: mongo:latest
+      class: org.testcontainers.mongodb.MongoDBContainer
+      artifact: testcontainers-mongodb
+      docs: "https://java.testcontainers.org/modules/databases/mongodb/"
   - id: rabbitmq
     compose:
       image: rabbitmq:latest
       ports: ["5672"]
       environment: {RABBITMQ_DEFAULT_USER: app, RABBITMQ_DEFAULT_PASS: secret}
+    testcontainers:
+      image: rabbitmq:latest
+      class: org.testcontainers.rabbitmq.RabbitMQContainer
+      artifact: testcontainers-rabbitmq
+      docs: "https://java.testcontainers.org/modules/rabbitmq/"
+  # Spring Boot has no Docker Compose service connection for Kafka, so it
+  # is a Testcontainers-only service.
+  - id: kafka
+    testcontainers:
+      image: apache/kafka-native:latest
+      class: org.testcontainers.kafka.KafkaContainer
+      artifact: testcontainers-kafka
+      docs: "https://java.testcontainers.org/modules/kafka/"

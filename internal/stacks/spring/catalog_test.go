@@ -1,6 +1,7 @@
 package spring
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -183,6 +184,8 @@ func TestCatalogServices(t *testing.T) {
 	doc = append(doc, []byte(`services:
   - id: db
     compose: {image: "db:1", ports: ["1234"], environment: {USER: me}}
+  - id: queue
+    testcontainers: {image: "queue:1", class: org.example.QueueContainer, artifact: testcontainers-queue}
 `)...)
 	s, err := newStack(doc)
 	if err != nil {
@@ -190,6 +193,9 @@ func TestCatalogServices(t *testing.T) {
 	}
 	if svc := s.catalog.service("db"); svc == nil || svc.Compose.Image != "db:1" || svc.Compose.Environment["USER"] != "me" {
 		t.Errorf("service = %+v", svc)
+	}
+	if svc := s.catalog.service("queue"); svc == nil || svc.Compose != nil || svc.Testcontainers.Class != "org.example.QueueContainer" {
+		t.Errorf("testcontainers-only service = %+v", svc)
 	}
 }
 
@@ -206,9 +212,29 @@ func TestCatalogServiceValidation(t *testing.T) {
 			"services:\n  - {id: db, compose: {image: x}}\n  - {id: db, compose: {image: y}}\n",
 			`duplicate service "db"`,
 		},
-		"service without compose": {
+		"service with neither compose nor testcontainers": {
 			"  - {id: a, name: A, category: C}\n", "services:\n  - {id: db}\n",
-			`service "db": compose is required`,
+			`service "db": needs compose, testcontainers or both`,
+		},
+		"testcontainers without image": {
+			"  - {id: a, name: A, category: C}\n", "services:\n  - {id: db, testcontainers: {class: org.example.DbContainer}}\n",
+			`service "db": testcontainers.image is required`,
+		},
+		"testcontainers with class and ports": {
+			"  - {id: a, name: A, category: C}\n", "services:\n  - {id: db, testcontainers: {image: x, class: org.example.DbContainer, ports: [\"1\"]}}\n",
+			`service "db": testcontainers needs exactly one of class and ports`,
+		},
+		"testcontainers with neither class nor ports": {
+			"  - {id: a, name: A, category: C}\n", "services:\n  - {id: db, testcontainers: {image: x}}\n",
+			`service "db": testcontainers needs exactly one of class and ports`,
+		},
+		"testcontainers class not qualified": {
+			"  - {id: a, name: A, category: C}\n", "services:\n  - {id: db, testcontainers: {image: x, class: DbContainer}}\n",
+			`service "db": testcontainers.class "DbContainer" is not a qualified class name`,
+		},
+		"testcontainers port not a number": {
+			"  - {id: a, name: A, category: C}\n", "services:\n  - {id: db, testcontainers: {image: x, ports: [\"http\"]}}\n",
+			`service "db": testcontainers port "http" is not a number`,
 		},
 		"compose without image": {
 			"  - {id: a, name: A, category: C}\n", "services:\n  - {id: db, compose: {ports: [\"1\"]}}\n",
@@ -223,6 +249,49 @@ func TestCatalogServiceValidation(t *testing.T) {
 		_, err := newStack(append(catalogWith(tt.deps), tt.services...))
 		if err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%s: error = %v, want it to contain %q", name, err, tt.want)
+		}
+	}
+}
+
+// TestCatalogHoldsTheV1Set pins the dependency set and its grouping to the
+// spec, so a change to either is deliberate.
+func TestCatalogHoldsTheV1Set(t *testing.T) {
+	t.Parallel()
+
+	s, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][]string{
+		"Developer tools":       {"devtools", "configuration-processor", "docker-compose"},
+		"Web":                   {"web", "webflux", "validation", "thymeleaf"},
+		"Security":              {"security", "oauth2-client", "oauth2-resource-server"},
+		"SQL":                   {"jdbc", "data-jdbc", "data-jpa", "flyway", "liquibase", "postgresql", "mysql", "mariadb", "h2"},
+		"NoSQL":                 {"data-redis", "data-mongodb"},
+		"Messaging":             {"kafka", "rabbitmq"},
+		"Ops and observability": {"actuator", "prometheus"},
+		"I/O":                   {"cache"},
+		"Testing":               {"testcontainers"},
+	}
+	order := []string{"Developer tools", "Web", "Security", "SQL", "NoSQL", "Messaging", "Ops and observability", "I/O", "Testing"}
+
+	got := map[string][]string{}
+	var gotOrder []string
+	for _, d := range s.catalog.Dependencies {
+		if len(gotOrder) == 0 || gotOrder[len(gotOrder)-1] != d.Category {
+			gotOrder = append(gotOrder, d.Category)
+		}
+		got[d.Category] = append(got[d.Category], d.ID)
+	}
+	if len(s.catalog.Dependencies) != 27 {
+		t.Errorf("catalog has %d dependencies, want 27", len(s.catalog.Dependencies))
+	}
+	if !slices.Equal(gotOrder, order) {
+		t.Errorf("categories = %q, want %q (each category contiguous)", gotOrder, order)
+	}
+	for _, cat := range order {
+		if !slices.Equal(got[cat], want[cat]) {
+			t.Errorf("%s = %q, want %q", cat, got[cat], want[cat])
 		}
 	}
 }
