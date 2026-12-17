@@ -75,7 +75,7 @@ This is the ordered index.
 ### Phase 1: Engine foundation
 
 - [x] Task 1: `filetree`: in-memory tree with path safety (S)
-- [ ] Task 2: `option`: schema, values, resolution, aggregated validation (M)
+- [x] Task 2: `option`: schema, values, resolution, aggregated validation (M)
 - [ ] Task 3: `render`: templates, FuncMap, layers, naming conventions (M)
 - [ ] Task 4: scaffold core types: Stack, Registry, Project and Slot (S)
 - [ ] Task 5: generation flow: Facet, Contributor, Generator, fake stack (M)
