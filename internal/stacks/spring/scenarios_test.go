@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/uuhnaut69/autumn/internal/ecosystems/jvm"
+	"github.com/uuhnaut69/autumn/internal/facets/compose"
 	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
 	"github.com/uuhnaut69/autumn/internal/facets/helpdoc"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
@@ -19,7 +20,7 @@ import (
 
 // facets are the facets Spring contributes to, as the app registers them.
 func facets() []scaffold.Facet {
-	return []scaffold.Facet{gitignore.New(), helpdoc.New()}
+	return []scaffold.Facet{compose.New(), gitignore.New(), helpdoc.New()}
 }
 
 // generate runs the Spring stack through the engine with the given flags
@@ -467,6 +468,26 @@ var dependencyArtifacts = map[string]map[string][]artifactWant{
 		{"org.springframework.boot", "spring-boot-starter-actuator", jvm.Compile},
 		{"io.micrometer", "micrometer-registry-prometheus", jvm.Runtime},
 	}},
+	"postgresql": {"java": {{"org.postgresql", "postgresql", jvm.Runtime}}},
+	"mysql":      {"java": {{"com.mysql", "mysql-connector-j", jvm.Runtime}}},
+	"mariadb":    {"java": {{"org.mariadb.jdbc", "mariadb-java-client", jvm.Runtime}}},
+	"data-redis": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-data-redis", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-data-redis-test", jvm.Test},
+	}},
+	"data-mongodb": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-data-mongodb", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-data-mongodb-test", jvm.Test},
+	}},
+	"kafka": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-kafka", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-kafka-test", jvm.Test},
+	}},
+	"rabbitmq": {"java": {
+		{"org.springframework.boot", "spring-boot-starter-rabbitmq", jvm.Compile},
+		{"org.springframework.boot", "spring-boot-starter-rabbitmq-test", jvm.Test},
+	}},
+	"docker-compose": {"java": {{"org.springframework.boot", "spring-boot-docker-compose", jvm.DevelopmentOnly}}},
 	"configuration-processor": {
 		// Without kapt a Java annotation processor does nothing for Kotlin
 		// sources, so Kotlin projects leave it out.
@@ -650,7 +671,18 @@ func TestDependencyHelpLinks(t *testing.T) {
 		"liquibase":  {"[Liquibase migrations](" + docs + "how-to/data-initialization.html#howto.data-initialization.migration-tool.liquibase)"},
 		"h2":         {"[H2 web console](" + docs + "reference/data/sql.html#data.sql.h2-web-console)"},
 		"cache":      {"[Caching](" + docs + "reference/io/caching.html)", "[Caching data with Spring](https://spring.io/guides/gs/caching/)"},
-		"prometheus": {"[Prometheus](" + docs + "reference/actuator/metrics.html#actuator.metrics.export.prometheus)"},
+		"postgresql": {"[PostgreSQL JDBC driver](https://jdbc.postgresql.org/documentation/)", "[Configure a DataSource](" + docs + "reference/data/sql.html#data.sql.datasource)"},
+		"mysql":      {"[MySQL Connector/J](https://dev.mysql.com/doc/connector-j/en/)", "[Accessing data with MySQL](https://spring.io/guides/gs/accessing-data-mysql/)"},
+		"mariadb":    {"[Configure a DataSource](" + docs + "reference/data/sql.html#data.sql.datasource)"},
+		"data-redis": {"[Spring Data Redis](" + docs + "reference/data/nosql.html#data.nosql.redis)", "[Messaging with Redis](https://spring.io/guides/gs/messaging-redis/)"},
+		"data-mongodb": {
+			"[Spring Data MongoDB](" + docs + "reference/data/nosql.html#data.nosql.mongodb)",
+			"[Accessing data with MongoDB](https://spring.io/guides/gs/accessing-data-mongodb/)",
+		},
+		"kafka":          {"[Apache Kafka support](" + docs + "reference/messaging/kafka.html)"},
+		"rabbitmq":       {"[RabbitMQ support](" + docs + "reference/messaging/amqp.html#messaging.amqp.rabbitmq)", "[Messaging with RabbitMQ](https://spring.io/guides/gs/messaging-rabbitmq/)"},
+		"docker-compose": {"[Docker Compose support](" + docs + "reference/features/dev-services.html#features.dev-services.docker-compose)"},
+		"prometheus":     {"[Prometheus](" + docs + "reference/actuator/metrics.html#actuator.metrics.export.prometheus)"},
 	}
 	for id, want := range links {
 		scaffoldtest.AssertContains(t, generate(t, map[string]any{"dependencies": []string{id}}), "HELP.md", want...)
@@ -687,5 +719,107 @@ func assertBuildDependency(t *testing.T, tree *filetree.Tree, build string, w ar
 			jvm.Test:            "<artifactId>" + w.artifact + "</artifactId>\n\t\t\t<scope>test</scope>\n\t\t</dependency>",
 		}[w.scope]
 		scaffoldtest.AssertContains(t, tree, "pom.xml", "<groupId>"+w.group+"</groupId>\n\t\t\t"+want)
+	}
+}
+
+// composeServices are the Compose services each service-backed entry adds
+// with docker-compose: service name, image and container port.
+var composeServices = map[string]struct{ name, image, port string }{
+	"postgresql":   {"postgres", "postgres:latest", "5432"},
+	"mysql":        {"mysql", "mysql:latest", "3306"},
+	"mariadb":      {"mariadb", "mariadb:latest", "3306"},
+	"data-redis":   {"redis", "redis:latest", "6379"},
+	"data-mongodb": {"mongodb", "mongo:latest", "27017"},
+	"rabbitmq":     {"rabbitmq", "rabbitmq:latest", "5672"},
+}
+
+func TestDockerComposeServices(t *testing.T) {
+	t.Parallel()
+
+	for id, want := range composeServices {
+		t.Run(id, func(t *testing.T) {
+			t.Parallel()
+			tree := generate(t, map[string]any{"dependencies": []string{id, "docker-compose"}})
+			doc := scaffoldtest.Content(t, tree, "compose.yaml")
+			if got := scaffoldtest.YAMLValue(t, doc, "services."+want.name+".image"); got != want.image {
+				t.Errorf("image = %q, want %q", got, want.image)
+			}
+			if !strings.Contains(doc, "    ports:\n      - \""+want.port+"\"\n") {
+				t.Errorf("port %s not published:\n%s", want.port, doc)
+			}
+			scaffoldtest.AssertContains(t, tree, "HELP.md",
+				"## Docker Compose\n",
+				"- "+want.name+": [`"+want.image+"`](https://hub.docker.com/_/"+strings.TrimSuffix(want.image, ":latest")+")\n",
+			)
+
+			// Without docker-compose the dependency adds no Compose file.
+			without := generate(t, map[string]any{"dependencies": []string{id}})
+			scaffoldtest.AssertPaths(t, without, nil, []string{"compose.yaml"})
+			scaffoldtest.AssertNotContains(t, without, "HELP.md", "Docker Compose")
+		})
+	}
+}
+
+func TestPostgresComposeService(t *testing.T) {
+	t.Parallel()
+
+	doc := scaffoldtest.Content(t, generate(t, map[string]any{"dependencies": []string{"postgresql", "docker-compose"}}), "compose.yaml")
+	for key, want := range map[string]string{
+		"services.postgres.environment.POSTGRES_DB":       "appdb",
+		"services.postgres.environment.POSTGRES_USER":     "app",
+		"services.postgres.environment.POSTGRES_PASSWORD": "secret",
+	} {
+		if got := scaffoldtest.YAMLValue(t, doc, key); got != want {
+			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+}
+
+func TestEveryComposeServiceTogether(t *testing.T) {
+	t.Parallel()
+
+	deps := []string{"docker-compose"}
+	for id := range composeServices {
+		deps = append(deps, id)
+	}
+	doc := scaffoldtest.Content(t, generate(t, map[string]any{"dependencies": deps}), "compose.yaml")
+	for _, want := range composeServices {
+		if got := scaffoldtest.YAMLValue(t, doc, "services."+want.name+".image"); got != want.image {
+			t.Errorf("%s image = %q", want.name, got)
+		}
+	}
+}
+
+func TestDockerComposeWithoutServices(t *testing.T) {
+	t.Parallel()
+
+	// Kafka has no Docker Compose service connection in Spring Boot, so it
+	// adds no service.
+	for _, deps := range [][]string{{"docker-compose"}, {"docker-compose", "kafka", "web"}} {
+		tree := generate(t, map[string]any{"dependencies": deps})
+		scaffoldtest.AssertPaths(t, tree, nil, []string{"compose.yaml"})
+		scaffoldtest.AssertContains(t, tree, "HELP.md", "## Docker Compose\n", "no `compose.yaml`")
+	}
+}
+
+func TestFlywayDatabaseModules(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		deps   []string
+		module string
+	}{
+		{[]string{"flyway", "postgresql"}, "org.flywaydb:flyway-database-postgresql"},
+		{[]string{"flyway", "mysql"}, "org.flywaydb:flyway-mysql"},
+		{[]string{"flyway", "mariadb"}, "org.flywaydb:flyway-mysql"},
+	}
+	for _, tt := range tests {
+		scaffoldtest.AssertContains(t, generate(t, map[string]any{"dependencies": tt.deps}), "build.gradle.kts", `implementation("`+tt.module+`")`)
+		scaffoldtest.AssertNotContains(t, generate(t, map[string]any{"dependencies": tt.deps[1:]}), "build.gradle.kts", "org.flywaydb")
+	}
+	// Added once for MySQL and MariaDB together.
+	both := scaffoldtest.Content(t, generate(t, map[string]any{"dependencies": []string{"flyway", "mysql", "mariadb"}}), "build.gradle.kts")
+	if n := strings.Count(both, "flyway-mysql"); n != 1 {
+		t.Errorf("flyway-mysql appears %d times", n)
 	}
 }

@@ -33,6 +33,7 @@ type config struct {
 	values option.Values
 	// dependencies are the selected catalog entries, in catalog order.
 	dependencies []*dependency
+	catalog      *catalog
 }
 
 func newConfig(in option.Values, c *catalog) (*config, error) {
@@ -62,6 +63,7 @@ func newConfig(in option.Values, c *catalog) (*config, error) {
 
 		values:       in,
 		dependencies: c.selected(in),
+		catalog:      c,
 	}
 	cfg.build = &jvm.Build{
 		Group:       cfg.Group,

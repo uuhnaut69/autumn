@@ -41,6 +41,8 @@ var (
 
 	// webDeps are the catalog entries that need no services and no files.
 	webDeps = "web,webflux,validation,actuator,devtools,configuration-processor"
+	// serviceDeps are the service-backed entries with Docker Compose.
+	serviceDeps = "postgresql,mysql,mariadb,data-redis,data-mongodb,kafka,rabbitmq,docker-compose"
 	// dataDeps are the other entries that need no services.
 	dataDeps = "thymeleaf,security,oauth2-client,oauth2-resource-server,jdbc,data-jdbc,data-jpa,flyway,liquibase,h2,cache,prometheus"
 	cases    = []testCase{
@@ -63,6 +65,8 @@ var (
 		{name: "deps-data-maven-kotlin", args: []string{"--dependencies=" + dataDeps, "--build=maven", "--language=kotlin"}, command: mavenCompile},
 		// A runnable SQL set: JPA with one migration tool on H2.
 		{name: "deps-jpa-liquibase-h2", args: []string{"--dependencies=data-jpa,liquibase,h2", "--language=kotlin"}, command: gradleBuild},
+		{name: "deps-services-gradle-java", args: []string{"--dependencies=" + serviceDeps}, command: gradleCompile},
+		{name: "deps-services-maven-kotlin", args: []string{"--dependencies=" + serviceDeps, "--build=maven", "--language=kotlin"}, command: mavenCompile},
 		{name: "yaml-config", args: []string{"--config-format=yaml"}, command: gradleBuild},
 		{name: "war-maven-kotlin", args: []string{"--packaging=war", "--build=maven", "--language=kotlin"}, command: mavenBuild},
 	}

@@ -175,3 +175,54 @@ func TestCatalogDependencyValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestCatalogServices(t *testing.T) {
+	t.Parallel()
+
+	doc := catalogWith("  - {id: db, name: DB, category: SQL, service: db}\n") // dependencies
+	doc = append(doc, []byte(`services:
+  - id: db
+    compose: {image: "db:1", ports: ["1234"], environment: {USER: me}}
+`)...)
+	s, err := newStack(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if svc := s.catalog.service("db"); svc == nil || svc.Compose.Image != "db:1" || svc.Compose.Environment["USER"] != "me" {
+		t.Errorf("service = %+v", svc)
+	}
+}
+
+func TestCatalogServiceValidation(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct{ deps, services, want string }{
+		"unknown service": {
+			"  - {id: a, name: A, category: C, service: nope}\n", "",
+			`dependency "a": unknown service "nope"`,
+		},
+		"duplicate service": {
+			"  - {id: a, name: A, category: C}\n",
+			"services:\n  - {id: db, compose: {image: x}}\n  - {id: db, compose: {image: y}}\n",
+			`duplicate service "db"`,
+		},
+		"service without compose": {
+			"  - {id: a, name: A, category: C}\n", "services:\n  - {id: db}\n",
+			`service "db": compose is required`,
+		},
+		"compose without image": {
+			"  - {id: a, name: A, category: C}\n", "services:\n  - {id: db, compose: {ports: [\"1\"]}}\n",
+			`service "db": compose.image is required`,
+		},
+		"service id not kebab-case": {
+			"  - {id: a, name: A, category: C}\n", "services:\n  - {id: My_DB, compose: {image: x}}\n",
+			`service "My_DB": id is not kebab-case`,
+		},
+	}
+	for name, tt := range tests {
+		_, err := newStack(append(catalogWith(tt.deps), tt.services...))
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%s: error = %v, want it to contain %q", name, err, tt.want)
+		}
+	}
+}

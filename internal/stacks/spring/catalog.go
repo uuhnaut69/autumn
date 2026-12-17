@@ -29,6 +29,7 @@ type catalog struct {
 		JavaVersions []string `yaml:"java-versions"`
 	} `yaml:"kotlin"`
 	Dependencies []*dependency `yaml:"dependencies"`
+	Services     []*service    `yaml:"services"`
 }
 
 // parseCatalog decodes a catalog strictly and validates it.
@@ -64,6 +65,16 @@ func (c *catalog) validate() error {
 			errs = append(errs, fmt.Errorf("kotlin java-version %q is not among the java versions", v))
 		}
 	}
+	services := map[string]bool{}
+	for _, s := range c.Services {
+		if services[s.ID] {
+			errs = append(errs, fmt.Errorf("duplicate service %q", s.ID))
+		}
+		services[s.ID] = true
+		if err := s.validate(); err != nil {
+			errs = append(errs, fmt.Errorf("service %q: %w", s.ID, err))
+		}
+	}
 	seen := map[string]bool{}
 	for _, d := range c.Dependencies {
 		if seen[d.ID] {
@@ -72,6 +83,9 @@ func (c *catalog) validate() error {
 		seen[d.ID] = true
 		if err := d.validate(); err != nil {
 			errs = append(errs, fmt.Errorf("dependency %q: %w", d.ID, err))
+		}
+		if d.Service != "" && !services[d.Service] {
+			errs = append(errs, fmt.Errorf("dependency %q: unknown service %q", d.ID, d.Service))
 		}
 	}
 	return errors.Join(errs...)

@@ -44,6 +44,15 @@ dependencies:
     links:
       - {group: reference, title: Configuration metadata annotation processor, docs: specification/configuration-metadata/annotation-processor.html}
 
+  - id: docker-compose
+    name: Docker Compose Support
+    category: Developer tools
+    description: Starts the services in compose.yaml with the application and connects to them.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-docker-compose, scope: development-only}
+    links:
+      - {group: reference, title: Docker Compose support, docs: "reference/features/dev-services.html#features.dev-services.docker-compose"}
+
   - id: web
     name: Spring Web
     category: Web
@@ -183,6 +192,42 @@ dependencies:
     links:
       - {group: reference, title: Liquibase migrations, docs: "how-to/data-initialization.html#howto.data-initialization.migration-tool.liquibase"}
 
+  - id: postgresql
+    name: PostgreSQL Driver
+    category: SQL
+    description: JDBC driver for PostgreSQL.
+    service: postgres
+    artifacts:
+      - {group: org.postgresql, artifact: postgresql, scope: runtime}
+      - {group: org.flywaydb, artifact: flyway-database-postgresql, when: {dependencies: flyway}}
+    links:
+      - {group: reference, title: PostgreSQL JDBC driver, href: "https://jdbc.postgresql.org/documentation/"}
+      - {group: reference, title: Configure a DataSource, docs: "reference/data/sql.html#data.sql.datasource"}
+
+  - id: mysql
+    name: MySQL Driver
+    category: SQL
+    description: JDBC driver for MySQL.
+    service: mysql
+    artifacts:
+      - {group: com.mysql, artifact: mysql-connector-j, scope: runtime}
+      - {group: org.flywaydb, artifact: flyway-mysql, when: {dependencies: flyway}}
+    links:
+      - {group: reference, title: MySQL Connector/J, href: "https://dev.mysql.com/doc/connector-j/en/"}
+      - {group: reference, title: Configure a DataSource, docs: "reference/data/sql.html#data.sql.datasource"}
+      - {group: guide, title: Accessing data with MySQL, href: "https://spring.io/guides/gs/accessing-data-mysql/"}
+
+  - id: mariadb
+    name: MariaDB Driver
+    category: SQL
+    description: JDBC driver for MariaDB.
+    service: mariadb
+    artifacts:
+      - {group: org.mariadb.jdbc, artifact: mariadb-java-client, scope: runtime}
+      - {group: org.flywaydb, artifact: flyway-mysql, when: {dependencies: flyway}}
+    links:
+      - {group: reference, title: Configure a DataSource, docs: "reference/data/sql.html#data.sql.datasource"}
+
   - id: h2
     name: H2 Database
     category: SQL
@@ -192,6 +237,52 @@ dependencies:
       - {group: com.h2database, artifact: h2, scope: runtime}
     links:
       - {group: reference, title: H2 web console, docs: "reference/data/sql.html#data.sql.h2-web-console"}
+
+  - id: data-redis
+    name: Spring Data Redis
+    category: NoSQL
+    description: Redis key-value store access with Lettuce.
+    service: redis
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-redis}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-redis-test, scope: test}
+    links:
+      - {group: reference, title: Spring Data Redis, docs: "reference/data/nosql.html#data.nosql.redis"}
+      - {group: guide, title: Messaging with Redis, href: "https://spring.io/guides/gs/messaging-redis/"}
+
+  - id: data-mongodb
+    name: Spring Data MongoDB
+    category: NoSQL
+    description: MongoDB document store access.
+    service: mongodb
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-mongodb}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-mongodb-test, scope: test}
+    links:
+      - {group: reference, title: Spring Data MongoDB, docs: "reference/data/nosql.html#data.nosql.mongodb"}
+      - {group: guide, title: Accessing data with MongoDB, href: "https://spring.io/guides/gs/accessing-data-mongodb/"}
+
+  - id: kafka
+    name: Spring for Apache Kafka
+    category: Messaging
+    description: Publish, subscribe and process Kafka records.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-kafka}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-kafka-test, scope: test}
+    links:
+      - {group: reference, title: Apache Kafka support, docs: reference/messaging/kafka.html}
+
+  - id: rabbitmq
+    name: Spring for RabbitMQ
+    category: Messaging
+    description: Messaging over AMQP with RabbitMQ.
+    service: rabbitmq
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-rabbitmq}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-rabbitmq-test, scope: test}
+    links:
+      - {group: reference, title: RabbitMQ support, docs: "reference/messaging/amqp.html#messaging.amqp.rabbitmq"}
+      - {group: guide, title: Messaging with RabbitMQ, href: "https://spring.io/guides/gs/messaging-rabbitmq/"}
 
   - id: actuator
     name: Spring Boot Actuator
@@ -224,3 +315,38 @@ dependencies:
     links:
       - {group: reference, title: Caching, docs: reference/io/caching.html}
       - {group: guide, title: Caching data with Spring, href: "https://spring.io/guides/gs/caching/"}
+
+# Backing services that dependencies refer to with `service:`. compose is
+# the compose.yaml service, named by the ID; images are Docker official
+# images, and Spring Boot's Docker Compose support recognizes them by name.
+# Credentials are local-development placeholders.
+services:
+  - id: postgres
+    compose:
+      image: postgres:latest
+      ports: ["5432"]
+      environment: {POSTGRES_DB: appdb, POSTGRES_USER: app, POSTGRES_PASSWORD: secret}
+  - id: mysql
+    compose:
+      image: mysql:latest
+      ports: ["3306"]
+      environment: {MYSQL_DATABASE: appdb, MYSQL_USER: app, MYSQL_PASSWORD: secret, MYSQL_ROOT_PASSWORD: root-secret}
+  - id: mariadb
+    compose:
+      image: mariadb:latest
+      ports: ["3306"]
+      environment: {MARIADB_DATABASE: appdb, MARIADB_USER: app, MARIADB_PASSWORD: secret, MARIADB_ROOT_PASSWORD: root-secret}
+  - id: redis
+    compose:
+      image: redis:latest
+      ports: ["6379"]
+  - id: mongodb
+    compose:
+      image: mongo:latest
+      ports: ["27017"]
+      environment: {MONGO_INITDB_DATABASE: appdb, MONGO_INITDB_ROOT_USERNAME: app, MONGO_INITDB_ROOT_PASSWORD: secret}
+  - id: rabbitmq
+    compose:
+      image: rabbitmq:latest
+      ports: ["5672"]
+      environment: {RABBITMQ_DEFAULT_USER: app, RABBITMQ_DEFAULT_PASS: secret}

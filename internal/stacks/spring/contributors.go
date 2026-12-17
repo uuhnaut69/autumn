@@ -13,13 +13,14 @@ import (
 // contributors come first; emitters run last, once the model is complete.
 func (s *Stack) contributors() []scaffold.Contributor[*config] {
 	return []scaffold.Contributor[*config]{
-		bootPlatform{},           // Boot plugin and starters
-		helpLinks{s.renderer},    // Boot and build plugin docs → helpdoc facet
-		catalogArtifacts{},       // selected dependencies → build deps, directories, help links
-		kotlinSupport{},          // compiler plugins and libraries (Kotlin only)
-		warPackaging{},           // war packaging, web starter, provided Tomcat (war only)
-		buildFile{},              // jvm.BuildSystem strategy renders build files and wrapper
-		sourceLayers{s.renderer}, // lang/<l>, config/<f>, packaging/war/<l>, deps/<layer>
+		bootPlatform{},            // Boot plugin and starters
+		helpLinks{s.renderer},     // Boot and build plugin docs → helpdoc facet
+		catalogArtifacts{},        // selected dependencies → build deps, directories, help links
+		kotlinSupport{},           // compiler plugins and libraries (Kotlin only)
+		warPackaging{},            // war packaging, web starter, provided Tomcat (war only)
+		dockerCompose{s.renderer}, // services → compose facet (docker-compose only)
+		buildFile{},               // jvm.BuildSystem strategy renders build files and wrapper
+		sourceLayers{s.renderer},  // lang/<l>, config/<f>, packaging/war/<l>, deps/<layer>
 	}
 }
 

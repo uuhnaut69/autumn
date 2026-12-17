@@ -1,0 +1,16 @@
+{{- if .Services -}}
+`compose.yaml` defines the services this project needs:
+
+{{ range .Services -}}
+- {{ .Name }}: [`{{ .Image }}`]({{ .ImageDocs }})
+{{ end }}
+Spring Boot starts them when the application starts, and connects to them
+through the ports Docker maps. The images use the `latest` tag: pin them to
+the versions you run in production. The credentials are for local
+development only.
+{{- else -}}
+Spring Boot's Docker Compose support is on the class path, but no selected
+dependency has a service it can start, so no `compose.yaml` was generated.
+Add one with the services you need: Spring Boot starts it when the
+application starts.
+{{- end }}

@@ -30,7 +30,9 @@ type dependency struct {
 	Directories []string `yaml:"directories"`
 	// Layers are template directories under templates/deps/.
 	Layers []string `yaml:"layers"`
-	Links  []link   `yaml:"links"`
+	// Service is the ID of the backing service the entry needs, if any.
+	Service string `yaml:"service"`
+	Links   []link `yaml:"links"`
 }
 
 // artifact is a build dependency an entry adds when its selector matches
