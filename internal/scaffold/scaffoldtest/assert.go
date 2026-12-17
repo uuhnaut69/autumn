@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/uuhnaut69/autumn/internal/scaffold/filetree"
 )
 
@@ -120,4 +122,44 @@ func XMLText(tb testing.TB, content, path string) string {
 		return ""
 	}
 	return texts[0]
+}
+
+// YAMLValue returns the scalar at a dotted key path, such as
+// "server.port", failing the test when the document does not
+// parse or the path does not lead to a scalar.
+func YAMLValue(tb testing.TB, content, path string) string {
+	tb.Helper()
+	var root yaml.Node
+	if err := yaml.Unmarshal([]byte(content), &root); err != nil {
+		tb.Fatalf("parsing YAML: %v", err)
+		return ""
+	}
+	node := &root
+	if node.Kind == yaml.DocumentNode && len(node.Content) == 1 {
+		node = node.Content[0]
+	}
+	for key := range strings.SplitSeq(path, ".") {
+		node = mappingValue(node, key)
+		if node == nil {
+			tb.Fatalf("YAML path %q not found", path)
+			return ""
+		}
+	}
+	if node.Kind != yaml.ScalarNode {
+		tb.Fatalf("YAML path %q is not a scalar", path)
+		return ""
+	}
+	return node.Value
+}
+
+func mappingValue(n *yaml.Node, key string) *yaml.Node {
+	if n.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if n.Content[i].Value == key {
+			return n.Content[i+1]
+		}
+	}
+	return nil
 }

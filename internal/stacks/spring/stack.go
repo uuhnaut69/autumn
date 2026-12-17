@@ -67,7 +67,7 @@ func (s *Stack) Descriptor() scaffold.Descriptor {
 			{
 				ID: optionConfigFormat, Title: "Configuration", Description: "Configuration file format",
 				Kind: option.Enum, Default: "properties",
-				Choices: []option.Choice{{ID: "properties", Name: "Properties"}},
+				Choices: []option.Choice{{ID: "properties", Name: "Properties"}, {ID: "yaml", Name: "YAML"}},
 			},
 		}, Constraints: []option.Constraint{s.kotlinJavaVersions()}},
 	}

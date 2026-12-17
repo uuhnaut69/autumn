@@ -355,3 +355,16 @@ func buildFileExpectations(build string) (file string, want []string) {
 		}
 	}
 }
+
+func TestYAMLConfig(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, map[string]any{"config-format": "yaml", "name": "my: app", "artifact": "app"})
+	scaffoldtest.AssertPaths(t, tree,
+		[]string{"src/main/resources/application.yaml"},
+		[]string{"src/main/resources/application.properties"})
+	doc := scaffoldtest.Content(t, tree, "src/main/resources/application.yaml")
+	if got := scaffoldtest.YAMLValue(t, doc, "spring.application.name"); got != "my: app" {
+		t.Errorf("spring.application.name = %q", got)
+	}
+}

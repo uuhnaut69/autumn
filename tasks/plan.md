@@ -112,7 +112,7 @@ This is the ordered index.
 - [x] Task 21: Maven build system (M)
 - [x] Task 22: Kotlin language support in Spring (M)
 - [x] Task 23: war packaging (M)
-- [ ] Task 24: YAML config format (S)
+- [x] Task 24: YAML config format (S)
 
 ### Checkpoint D: Every build × language × packaging combination builds (spec success criterion 2)
 

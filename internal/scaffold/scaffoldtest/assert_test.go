@@ -86,3 +86,27 @@ func TestXMLQueries(t *testing.T) {
 		t.Errorf("failures = %q", r.msgs)
 	}
 }
+
+func TestYAMLValue(t *testing.T) {
+	t.Parallel()
+
+	doc := "app:\n  name: \"demo\"\n  port: 8080\n  tags: [a, b]\nempty: {}\n"
+	if got := scaffoldtest.YAMLValue(t, doc, "app.name"); got != "demo" {
+		t.Errorf("app.name = %q", got)
+	}
+	if got := scaffoldtest.YAMLValue(t, doc, "app.port"); got != "8080" {
+		t.Errorf("app.port = %q", got)
+	}
+	for path, want := range map[string]string{
+		"app.missing":   `"app.missing" not found`,
+		"app.name.deep": `"app.name.deep" not found`,
+		"app":           "is not a scalar",
+	} {
+		if r := record(t, func(tb testing.TB) { scaffoldtest.YAMLValue(tb, doc, path) }); !r.contains(want) {
+			t.Errorf("%s: failures = %q", path, r.msgs)
+		}
+	}
+	if r := record(t, func(tb testing.TB) { scaffoldtest.YAMLValue(tb, "a: [", "a") }); !r.contains("parsing YAML") {
+		t.Errorf("failures = %q", r.msgs)
+	}
+}

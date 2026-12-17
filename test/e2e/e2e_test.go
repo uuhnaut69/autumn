@@ -44,6 +44,7 @@ var (
 		{name: "war-maven-java", args: []string{"--packaging=war", "--build=maven"}, command: mavenBuild},
 		{name: "war-gradle-kotlin-kotlin", args: []string{"--packaging=war", "--language=kotlin"}, command: gradleBuild},
 		{name: "war-gradle-groovy-kotlin", args: []string{"--packaging=war", "--build=gradle-groovy", "--language=kotlin"}, command: gradleBuild},
+		{name: "yaml-config", args: []string{"--config-format=yaml"}, command: gradleBuild},
 		{name: "war-maven-kotlin", args: []string{"--packaging=war", "--build=maven", "--language=kotlin"}, command: mavenBuild},
 	}
 )
