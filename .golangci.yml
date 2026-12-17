@@ -12,6 +12,7 @@ linters:
     - bodyclose
     - contextcheck
     - copyloopvar
+    - depguard
     - errname
     - errorlint
     - exhaustive
@@ -32,6 +33,68 @@ linters:
     - usestdlibvars
 
   settings:
+    # The dependency rule from SPEC.md: arrows point one way only.
+    # internal/app/arch_test.go asserts the same rules plus those depguard
+    # cannot express (no facet imports another facet, no stack another stack).
+    depguard:
+      rules:
+        no-network:
+          files: ["**/internal/**"]
+          deny:
+            - pkg: "net$"
+              desc: generation is offline; nothing under internal/ uses the network
+            - pkg: "net/http"
+              desc: generation is offline; nothing under internal/ uses the network
+        engine:
+          files: ["**/internal/scaffold/**"]
+          deny:
+            - pkg: "github.com/uuhnaut69/autumn/internal/stacks"
+              desc: the engine never knows a concrete stack
+            - pkg: "github.com/uuhnaut69/autumn/internal/ecosystems"
+              desc: the engine never knows an ecosystem
+            - pkg: "github.com/uuhnaut69/autumn/internal/facets"
+              desc: the engine never knows a concrete facet
+            - pkg: "github.com/uuhnaut69/autumn/internal/app"
+              desc: only the CLI uses the composition root
+            - pkg: "github.com/uuhnaut69/autumn/internal/cli"
+              desc: only cmd/autumn imports the CLI
+        facets:
+          files: ["**/internal/facets/**"]
+          deny:
+            - pkg: "github.com/uuhnaut69/autumn/internal/stacks"
+              desc: facets import only the engine
+            - pkg: "github.com/uuhnaut69/autumn/internal/ecosystems"
+              desc: facets import only the engine
+            - pkg: "github.com/uuhnaut69/autumn/internal/app"
+              desc: facets import only the engine
+            - pkg: "github.com/uuhnaut69/autumn/internal/cli"
+              desc: facets import only the engine
+        ecosystems:
+          files: ["**/internal/ecosystems/**"]
+          deny:
+            - pkg: "github.com/uuhnaut69/autumn/internal/stacks"
+              desc: ecosystems import only the engine and facets
+            - pkg: "github.com/uuhnaut69/autumn/internal/app"
+              desc: ecosystems import only the engine and facets
+            - pkg: "github.com/uuhnaut69/autumn/internal/cli"
+              desc: ecosystems import only the engine and facets
+        stacks:
+          files: ["**/internal/stacks/**"]
+          deny:
+            - pkg: "github.com/uuhnaut69/autumn/internal/app"
+              desc: stacks are registered by the app, never the reverse
+            - pkg: "github.com/uuhnaut69/autumn/internal/cli"
+              desc: stacks never know the CLI
+        cli:
+          files: ["**/internal/cli/**"]
+          deny:
+            - pkg: "github.com/uuhnaut69/autumn/internal/stacks"
+              desc: the CLI never imports a concrete stack
+            - pkg: "github.com/uuhnaut69/autumn/internal/ecosystems"
+              desc: the CLI reaches stacks only through the engine
+            - pkg: "github.com/uuhnaut69/autumn/internal/facets"
+              desc: the CLI reaches facets only through the engine
+
     exhaustive:
       default-signifies-exhaustive: true
 

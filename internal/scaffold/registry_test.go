@@ -34,20 +34,20 @@ func TestRegistryListsStacksByKindSortedByID(t *testing.T) {
 	t.Parallel()
 
 	r, err := scaffold.NewRegistry(
-		stub("spring-like", scaffold.Backend),
+		stub("zeta-like", scaffold.Backend),
 		stub("react-like", scaffold.Frontend),
 		stub("quarkus-like", scaffold.Backend),
 	)
 	if err != nil {
 		t.Fatalf("NewRegistry: %v", err)
 	}
-	if got := ids(r.List(scaffold.Backend)); !slices.Equal(got, []string{"quarkus-like", "spring-like"}) {
+	if got := ids(r.List(scaffold.Backend)); !slices.Equal(got, []string{"quarkus-like", "zeta-like"}) {
 		t.Errorf("List(Backend) = %q", got)
 	}
 	if got := ids(r.List(scaffold.Fullstack)); len(got) != 0 {
 		t.Errorf("List(Fullstack) = %q, want empty", got)
 	}
-	if got := ids(r.All()); !slices.Equal(got, []string{"quarkus-like", "react-like", "spring-like"}) {
+	if got := ids(r.All()); !slices.Equal(got, []string{"quarkus-like", "react-like", "zeta-like"}) {
 		t.Errorf("All() = %q", got)
 	}
 }
@@ -104,7 +104,7 @@ func TestNewRegistryRejectsInvalidStacks(t *testing.T) {
 		want   string
 	}{
 		{"duplicate id", []scaffold.Stack{stub("a", scaffold.Backend), stub("a", scaffold.Frontend)}, `duplicate stack "a"`},
-		{"not kebab-case", []scaffold.Stack{stub("Spring_Boot", scaffold.Backend)}, "kebab-case"},
+		{"not kebab-case", []scaffold.Stack{stub("My_Stack", scaffold.Backend)}, "kebab-case"},
 		{"unknown kind", []scaffold.Stack{stub("a", scaffold.Kind("mobile"))}, `unknown kind "mobile"`},
 		{"invalid schema", []scaffold.Stack{badSchema}, `"bad-schema"`},
 		{"nil stack", []scaffold.Stack{nil}, "nil stack"},
