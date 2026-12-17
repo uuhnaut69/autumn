@@ -59,16 +59,56 @@
 		</dependency>
 {{- end }}
 	</dependencies>
-{{- with .MavenPlugins }}
+{{- if or .MavenPlugins .IsKotlin }}
 
 	<build>
+{{- if .IsKotlin }}
+		<sourceDirectory>${project.basedir}/src/main/kotlin</sourceDirectory>
+		<testSourceDirectory>${project.basedir}/src/test/kotlin</testSourceDirectory>
+{{- end }}
 		<plugins>
-{{- range . }}
+{{- range .MavenPlugins }}
 			<plugin>
 				<groupId>{{ .Group }}</groupId>
 				<artifactId>{{ .Artifact }}</artifactId>
 {{- with .Version }}
 				<version>{{ . }}</version>
+{{- end }}
+			</plugin>
+{{- end }}
+{{- if .IsKotlin }}
+			<plugin>
+				<groupId>org.jetbrains.kotlin</groupId>
+				<artifactId>kotlin-maven-plugin</artifactId>
+				<version>${kotlin.version}</version>
+{{- if or .Kotlin.CompilerArgs .Kotlin.CompilerPlugins }}
+				<configuration>
+{{- with .Kotlin.CompilerArgs }}
+					<args>
+{{- range . }}
+						<arg>{{ xml . }}</arg>
+{{- end }}
+					</args>
+{{- end }}
+{{- with .Kotlin.CompilerPlugins }}
+					<compilerPlugins>
+{{- range . }}
+						<plugin>{{ . }}</plugin>
+{{- end }}
+					</compilerPlugins>
+{{- end }}
+				</configuration>
+{{- end }}
+{{- with .KotlinArtifacts }}
+				<dependencies>
+{{- range . }}
+					<dependency>
+						<groupId>org.jetbrains.kotlin</groupId>
+						<artifactId>{{ . }}</artifactId>
+						<version>${kotlin.version}</version>
+					</dependency>
+{{- end }}
+				</dependencies>
 {{- end }}
 			</plugin>
 {{- end }}

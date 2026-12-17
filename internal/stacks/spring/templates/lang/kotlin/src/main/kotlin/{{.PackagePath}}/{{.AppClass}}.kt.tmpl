@@ -1,0 +1,11 @@
+package {{ .Package }}
+
+import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.runApplication
+
+@SpringBootApplication
+class {{ .AppClass }}
+
+fun main(args: Array<String>) {
+	runApplication<{{ .AppClass }}>(*args)
+}

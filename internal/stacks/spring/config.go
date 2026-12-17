@@ -21,6 +21,7 @@ type config struct {
 	Packaging                string
 	ConfigFormat             string
 	BootVersion              string
+	KotlinVersion            string
 
 	// DependencyManagementVersion is the Gradle dependency-management
 	// plugin version.
@@ -37,20 +38,21 @@ func newConfig(in option.Values, c *catalog) (*config, error) {
 	}
 	pkg := in.String(jvm.OptionPackage)
 	cfg := &config{
-		Name:         in.String(scaffold.OptionName),
-		Description:  in.String(scaffold.OptionDescription),
-		Group:        in.String(jvm.OptionGroup),
-		Artifact:     in.String(jvm.OptionArtifact),
-		Version:      in.String(jvm.OptionProjectVersion),
-		Package:      pkg,
-		PackagePath:  strings.ReplaceAll(pkg, ".", "/"),
-		AppClass:     jvm.ClassName(in.String(scaffold.OptionName)) + "Application",
-		Language:     lang,
-		BuildSystem:  jvm.BuildSystemID(in.String(jvm.OptionBuild)),
-		JavaVersion:  in.String(jvm.OptionJavaVersion),
-		Packaging:    in.String(optionPackaging),
-		ConfigFormat: in.String(optionConfigFormat),
-		BootVersion:  c.BootVersion,
+		Name:          in.String(scaffold.OptionName),
+		Description:   in.String(scaffold.OptionDescription),
+		Group:         in.String(jvm.OptionGroup),
+		Artifact:      in.String(jvm.OptionArtifact),
+		Version:       in.String(jvm.OptionProjectVersion),
+		Package:       pkg,
+		PackagePath:   strings.ReplaceAll(pkg, ".", "/"),
+		AppClass:      jvm.ClassName(in.String(scaffold.OptionName)) + "Application",
+		Language:      lang,
+		BuildSystem:   jvm.BuildSystemID(in.String(jvm.OptionBuild)),
+		JavaVersion:   in.String(jvm.OptionJavaVersion),
+		Packaging:     in.String(optionPackaging),
+		ConfigFormat:  in.String(optionConfigFormat),
+		BootVersion:   c.BootVersion,
+		KotlinVersion: c.Kotlin.Version,
 
 		DependencyManagementVersion: c.DependencyManagementPlugin,
 	}

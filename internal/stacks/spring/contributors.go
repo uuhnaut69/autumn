@@ -14,6 +14,7 @@ func (s *Stack) contributors() []scaffold.Contributor[*config] {
 	return []scaffold.Contributor[*config]{
 		bootPlatform{},           // Boot plugin and starters
 		helpLinks{s.renderer},    // Boot and build plugin docs → helpdoc facet
+		kotlinSupport{},          // compiler plugins and libraries (Kotlin only)
 		buildFile{},              // jvm.BuildSystem strategy renders build files and wrapper
 		sourceLayers{s.renderer}, // lang/<l>, config/<f>
 	}

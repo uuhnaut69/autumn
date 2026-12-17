@@ -86,6 +86,8 @@ type Build struct {
 	JUnitPlatform bool
 	// Parent is the Maven parent POM, if any. Gradle builds ignore it.
 	Parent *Coordinates
+	// Kotlin applies when Language is Kotlin.
+	Kotlin KotlinSettings
 
 	plugins      []Plugin
 	mavenPlugins []MavenPlugin

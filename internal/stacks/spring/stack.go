@@ -5,6 +5,8 @@ import (
 	"context"
 	"embed"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/uuhnaut69/autumn/internal/ecosystems/jvm"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
@@ -55,7 +57,7 @@ func (s *Stack) Descriptor() scaffold.Descriptor {
 			jvm.PackageOption(),
 			jvm.ProjectVersionOption(),
 			jvm.BuildOption(jvm.GradleKotlin, jvm.GradleGroovy, jvm.Maven),
-			jvm.LanguageOption(jvm.Java),
+			jvm.LanguageOption(jvm.Java, jvm.Kotlin),
 			jvm.JavaVersionOption(s.catalog.Java.Default, s.catalog.Java.Versions),
 			{
 				ID: optionPackaging, Title: "Packaging", Description: "Packaging",
@@ -67,7 +69,23 @@ func (s *Stack) Descriptor() scaffold.Descriptor {
 				Kind: option.Enum, Default: "properties",
 				Choices: []option.Choice{{ID: "properties", Name: "Properties"}},
 			},
-		}},
+		}, Constraints: []option.Constraint{s.kotlinJavaVersions()}},
+	}
+}
+
+// kotlinJavaVersions rejects Java versions the pinned Kotlin cannot target.
+func (s *Stack) kotlinJavaVersions() option.Constraint {
+	k := s.catalog.Kotlin
+	return option.Constraint{
+		Options: []string{jvm.OptionLanguage, jvm.OptionJavaVersion},
+		Check: func(v option.Values) error {
+			java := v.String(jvm.OptionJavaVersion)
+			if v.String(jvm.OptionLanguage) == string(jvm.Kotlin) && !slices.Contains(k.JavaVersions, java) {
+				return fmt.Errorf("the pinned Kotlin %s cannot target Java %s (choose one of %s)",
+					k.Version, java, strings.Join(k.JavaVersions, ", "))
+			}
+			return nil
+		},
 	}
 }
 

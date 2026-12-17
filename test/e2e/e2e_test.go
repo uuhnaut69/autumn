@@ -36,6 +36,9 @@ var (
 		{name: "default", command: gradleBuild},
 		{name: "gradle-groovy-java", args: []string{"--build=gradle-groovy"}, command: gradleBuild},
 		{name: "maven-java", args: []string{"--build=maven"}, command: mavenBuild},
+		{name: "gradle-kotlin-kotlin", args: []string{"--language=kotlin"}, command: gradleBuild},
+		{name: "gradle-groovy-kotlin", args: []string{"--build=gradle-groovy", "--language=kotlin"}, command: gradleBuild},
+		{name: "maven-kotlin", args: []string{"--build=maven", "--language=kotlin"}, command: mavenBuild},
 	}
 )
 

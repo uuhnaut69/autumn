@@ -1,14 +1,17 @@
 package spring_test
 
 import (
+	"errors"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
 	"github.com/uuhnaut69/autumn/internal/facets/helpdoc"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
 	"github.com/uuhnaut69/autumn/internal/scaffold/filetree"
+	"github.com/uuhnaut69/autumn/internal/scaffold/option"
 	"github.com/uuhnaut69/autumn/internal/scaffold/scaffoldtest"
 	"github.com/uuhnaut69/autumn/internal/stacks/spring"
 )
@@ -21,6 +24,15 @@ func facets() []scaffold.Facet {
 // generate runs the Spring stack through the engine with the given flags
 // on top of name=demo.
 func generate(t *testing.T, values map[string]any) *filetree.Tree {
+	t.Helper()
+	tree, err := generateErr(t, values)
+	if err != nil {
+		t.Fatalf("Generate(%v): %v", values, err)
+	}
+	return tree
+}
+
+func generateErr(t *testing.T, values map[string]any) (*filetree.Tree, error) {
 	t.Helper()
 	s, err := spring.New()
 	if err != nil {
@@ -38,9 +50,9 @@ func generate(t *testing.T, values map[string]any) *filetree.Tree {
 	maps.Copy(in, values)
 	res, err := g.Generate(t.Context(), scaffold.Request{Stack: "spring", Values: in})
 	if err != nil {
-		t.Fatalf("Generate(%v): %v", in, err)
+		return nil, err
 	}
-	return res.Project.Tree
+	return res.Project.Tree, nil
 }
 
 func TestDefaultProjectSources(t *testing.T) {
@@ -211,4 +223,82 @@ func TestGradleProjectsHaveNoMavenParentNote(t *testing.T) {
 	t.Parallel()
 
 	scaffoldtest.AssertNotContains(t, generate(t, nil), "HELP.md", "Maven parent")
+}
+
+func TestKotlinSources(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, map[string]any{"language": "kotlin"})
+	scaffoldtest.AssertPaths(t, tree, []string{
+		"src/main/kotlin/com/example/demo/DemoApplication.kt",
+		"src/test/kotlin/com/example/demo/DemoApplicationTests.kt",
+		"src/main/resources/application.properties",
+	}, []string{"src/main/java/", "src/test/java/"})
+	scaffoldtest.AssertContains(t, tree, "src/main/kotlin/com/example/demo/DemoApplication.kt",
+		"package com.example.demo\n",
+		"@SpringBootApplication\nclass DemoApplication\n",
+		"runApplication<DemoApplication>(*args)",
+	)
+	scaffoldtest.AssertContains(t, tree, "src/test/kotlin/com/example/demo/DemoApplicationTests.kt",
+		"@SpringBootTest\nclass DemoApplicationTests {", "fun contextLoads() {")
+}
+
+func TestKotlinBuildConfiguration(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		build, file string
+		want        []string
+	}{
+		{"gradle-kotlin", "build.gradle.kts", []string{
+			`id("org.jetbrains.kotlin.jvm") version "2.4.21"`,
+			`id("org.jetbrains.kotlin.plugin.spring") version "2.4.21"`,
+			`implementation("org.jetbrains.kotlin:kotlin-reflect")`,
+			`freeCompilerArgs.addAll("-Xannotation-default-target=param-property")`,
+		}},
+		{"gradle-groovy", "build.gradle", []string{
+			"id 'org.jetbrains.kotlin.jvm' version '2.4.21'",
+			"id 'org.jetbrains.kotlin.plugin.spring' version '2.4.21'",
+			"implementation 'org.jetbrains.kotlin:kotlin-reflect'",
+			"freeCompilerArgs.addAll '-Xannotation-default-target=param-property'",
+		}},
+		{"maven", "pom.xml", []string{
+			"<kotlin.version>2.4.21</kotlin.version>",
+			"<artifactId>kotlin-reflect</artifactId>",
+			"<artifactId>kotlin-stdlib</artifactId>",
+			"<artifactId>kotlin-maven-plugin</artifactId>",
+			"<plugin>spring</plugin>",
+			"<arg>-Xannotation-default-target=param-property</arg>",
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.build, func(t *testing.T) {
+			t.Parallel()
+			tree := generate(t, map[string]any{"language": "kotlin", "build": tt.build})
+			scaffoldtest.AssertContains(t, tree, tt.file, tt.want...)
+			scaffoldtest.AssertPaths(t, tree, []string{"src/main/kotlin/com/example/demo/DemoApplication.kt"}, nil)
+		})
+	}
+}
+
+func TestJavaProjectsHaveNoKotlin(t *testing.T) {
+	t.Parallel()
+
+	for _, build := range []string{"gradle-kotlin", "maven"} {
+		file := map[string]string{"gradle-kotlin": "build.gradle.kts", "maven": "pom.xml"}[build]
+		scaffoldtest.AssertNotContains(t, generate(t, map[string]any{"build": build}), file, "kotlin-reflect", "org.jetbrains.kotlin")
+	}
+}
+
+func TestKotlinCannotTargetUnsupportedJavaVersions(t *testing.T) {
+	t.Parallel()
+
+	_, err := generateErr(t, map[string]any{"language": "kotlin", "java-version": "27"})
+	verr, ok := errors.AsType[*option.ValidationError](err)
+	if !ok || len(verr.Problems) != 1 || verr.Problems[0].Option != "language, java-version" ||
+		!strings.Contains(verr.Problems[0].Message, "Kotlin 2.4.21 cannot target Java 27") {
+		t.Fatalf("error = %v", err)
+	}
+	// Java 27 stays available for Java projects.
+	generate(t, map[string]any{"java-version": "27"})
 }

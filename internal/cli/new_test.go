@@ -3,6 +3,7 @@ package cli_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -229,5 +230,24 @@ func TestStackCompletionForNew(t *testing.T) {
 	comp := run(t, fakeGenerator(t), "__complete", "new", "")
 	if !strings.Contains(comp.stdout, "fake") {
 		t.Errorf("completion = %q", comp.stdout)
+	}
+}
+
+func TestNewReportsCrossOptionConstraints(t *testing.T) {
+	t.Parallel()
+
+	fake := scaffoldtest.NewFake()
+	fake.Desc.Schema.Constraints = []option.Constraint{{
+		Options: []string{"greeting", "loud"},
+		Check: func(v option.Values) error {
+			if v.String("greeting") == "hi" && v.Bool("loud") {
+				return errors.New("cannot shout hi")
+			}
+			return nil
+		},
+	}}
+	r := run(t, fakeGenerator(t, fake), "new", "fake", filepath.Join(t.TempDir(), "demo"), "--greeting=hi", "--loud")
+	if r.code != cli.ExitUsage || !strings.Contains(r.stderr, "--greeting, --loud: cannot shout hi") {
+		t.Errorf("got %+v", r)
 	}
 }

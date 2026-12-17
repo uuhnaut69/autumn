@@ -9,3 +9,10 @@ dependency-management-plugin: 1.1.7
 java:
   default: "25"
   versions: ["17", "21", "25", "27"]
+
+# Kotlin as managed by Spring Boot 4.2.0 (spring-boot-dependencies).
+# java-versions lists the catalog Java versions it can target: Kotlin 2.4.21
+# targets JVM 1.8 through 26, so Java 27 is excluded.
+kotlin:
+  version: 2.4.21
+  java-versions: ["17", "21", "25"]

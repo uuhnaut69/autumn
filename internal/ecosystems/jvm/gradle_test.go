@@ -29,6 +29,8 @@ func sampleBuild() *jvm.Build {
 	return b
 }
 
+func newProject() *scaffold.Project { return scaffold.NewProject("demo") }
+
 func emit(t *testing.T, id jvm.BuildSystemID, b *jvm.Build) *scaffold.Project {
 	t.Helper()
 	bs, err := jvm.BuildSystemFor(id)

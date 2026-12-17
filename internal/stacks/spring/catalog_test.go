@@ -31,7 +31,7 @@ func TestCatalogIsDecodedStrictly(t *testing.T) {
 			t.Errorf("%s: accepted", name)
 		}
 	}
-	if _, err := parseCatalog([]byte("boot-version: 4.2.0\ndependency-management-plugin: 1.1.7\njava: {default: \"25\", versions: [\"17\", \"25\"]}\n")); err != nil {
+	if _, err := parseCatalog([]byte("boot-version: 4.2.0\ndependency-management-plugin: 1.1.7\njava: {default: \"25\", versions: [\"17\", \"25\"]}\nkotlin: {version: 2.4.21, java-versions: [\"17\"]}\n")); err != nil {
 		t.Errorf("valid catalog rejected: %v", err)
 	}
 }

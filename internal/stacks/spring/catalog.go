@@ -21,6 +21,10 @@ type catalog struct {
 		Default  string   `yaml:"default"`
 		Versions []string `yaml:"versions"`
 	} `yaml:"java"`
+	Kotlin struct {
+		Version      string   `yaml:"version"`
+		JavaVersions []string `yaml:"java-versions"`
+	} `yaml:"kotlin"`
 }
 
 func loadCatalog() (*catalog, error) { return parseCatalog(catalogYAML) }
@@ -49,6 +53,14 @@ func (c *catalog) validate() error {
 	}
 	if !slices.Contains(c.Java.Versions, c.Java.Default) {
 		errs = append(errs, fmt.Errorf("java default %q is not among the versions %q", c.Java.Default, c.Java.Versions))
+	}
+	if c.Kotlin.Version == "" {
+		errs = append(errs, errors.New("kotlin.version is required"))
+	}
+	for _, v := range c.Kotlin.JavaVersions {
+		if !slices.Contains(c.Java.Versions, v) {
+			errs = append(errs, fmt.Errorf("kotlin java-version %q is not among the java versions", v))
+		}
 	}
 	return errors.Join(errs...)
 }

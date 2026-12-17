@@ -20,6 +20,9 @@ type mavenData struct {
 	Properties   []Property
 	MavenPlugins []MavenPlugin
 	Dependencies []mavenDependency
+	IsKotlin     bool
+	// KotlinArtifacts are kotlin-maven-plugin dependencies for compiler plugins.
+	KotlinArtifacts []string
 }
 
 type mavenDependency struct {
@@ -34,6 +37,15 @@ func (maven) Emit(_ context.Context, b *Build, p *scaffold.Project) error {
 		Build:        b,
 		Properties:   b.Properties(),
 		MavenPlugins: b.MavenPlugins(),
+	}
+	if b.Language == Kotlin {
+		artifacts, err := kotlinMavenArtifacts(&b.Kotlin)
+		if err != nil {
+			return err
+		}
+		data.IsKotlin = true
+		data.KotlinArtifacts = artifacts
+		data.Properties = append(data.Properties, Property{Name: "kotlin.version", Value: b.Kotlin.Version})
 	}
 	for _, d := range b.Dependencies() {
 		scope, optional := mavenScope(d.Scope)

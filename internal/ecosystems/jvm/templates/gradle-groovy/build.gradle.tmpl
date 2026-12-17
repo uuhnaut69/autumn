@@ -29,6 +29,14 @@ dependencies {
 	{{ .Configuration }} '{{ .Notation }}'
 {{- end }}
 }
+{{- if and .IsKotlin .Kotlin.CompilerArgs }}
+
+kotlin {
+	compilerOptions {
+		freeCompilerArgs.addAll {{ range $i, $a := .Kotlin.CompilerArgs }}{{ if $i }}, {{ end }}{{ groovyString $a }}{{ end }}
+	}
+}
+{{- end }}
 {{- if .JUnitPlatform }}
 
 tasks.named('test') {

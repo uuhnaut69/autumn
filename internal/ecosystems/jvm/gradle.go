@@ -23,6 +23,7 @@ type gradleData struct {
 	*Build
 	Plugins      []Plugin
 	Dependencies []gradleDependency
+	IsKotlin     bool
 }
 
 type gradleDependency struct {
@@ -31,9 +32,16 @@ type gradleDependency struct {
 }
 
 func (g gradle) Emit(_ context.Context, b *Build, p *scaffold.Project) error {
-	data := gradleData{wrapperData: newWrapperData(), Build: b}
-	if b.Language == Java {
+	data := gradleData{wrapperData: newWrapperData(), Build: b, IsKotlin: b.Language == Kotlin}
+	switch b.Language {
+	case Java:
 		data.Plugins = append(data.Plugins, Plugin{ID: "java"})
+	case Kotlin:
+		kotlinPlugins, err := kotlinGradlePlugins(&b.Kotlin)
+		if err != nil {
+			return err
+		}
+		data.Plugins = append(data.Plugins, kotlinPlugins...)
 	}
 	data.Plugins = append(data.Plugins, b.Plugins()...)
 
