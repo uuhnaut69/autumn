@@ -1,0 +1,405 @@
+# Spring stack catalog: the bundled metadata generation reads. Refreshed per
+# autumn release and verified against the official Spring Boot docs for the
+# pinned version. Decoded strictly: unknown fields are errors.
+boot-version: 4.2.0
+
+# Gradle plugin that imports the Boot BOM (io.spring.dependency-management).
+dependency-management-plugin: 1.1.7
+
+java:
+  default: "25"
+  versions: ["17", "21", "25", "27"]
+
+# Kotlin as managed by Spring Boot 4.2.0 (spring-boot-dependencies).
+# java-versions lists the catalog Java versions it can target: Kotlin 2.4.21
+# targets JVM 1.8 through 26, so Java 27 is excluded.
+kotlin:
+  version: 2.4.21
+  java-versions: ["17", "21", "25"]
+
+# Dependencies users can select, grouped by category in catalog order. IDs
+# match start.spring.io's. Coordinates are verified against Maven Central
+# for Boot 4.2.0; versions come from Boot's dependency management. Artifact
+# scopes: compile (default), compile-only, development-only, runtime,
+# annotation-processor, provided-runtime, test, test-runtime. `when:`
+# selects on option values (AND across keys, any listed value within one).
+# Link `docs:` paths are relative to the pinned Boot version's docs.
+dependencies:
+  - id: devtools
+    name: Spring Boot DevTools
+    category: Developer tools
+    description: Fast application restarts, LiveReload and development-time configuration.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-devtools, scope: development-only}
+    links:
+      - {group: reference, title: Spring Boot DevTools, docs: reference/using/devtools.html}
+
+  - id: configuration-processor
+    name: Spring Configuration Processor
+    category: Developer tools
+    description: Generates metadata for your @ConfigurationProperties, for IDE completion.
+    artifacts:
+      # A Java annotation processor does nothing for Kotlin sources without kapt.
+      - {group: org.springframework.boot, artifact: spring-boot-configuration-processor, scope: annotation-processor, when: {language: java}}
+    links:
+      - {group: reference, title: Configuration metadata annotation processor, docs: specification/configuration-metadata/annotation-processor.html}
+
+  - id: docker-compose
+    name: Docker Compose Support
+    category: Developer tools
+    description: Starts the services in compose.yaml with the application and connects to them.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-docker-compose, scope: development-only}
+    links:
+      - {group: reference, title: Docker Compose support, docs: "reference/features/dev-services.html#features.dev-services.docker-compose"}
+
+  - id: web
+    name: Spring Web
+    category: Web
+    description: Web and RESTful applications with Spring MVC and embedded Tomcat.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-webmvc}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-webmvc-test, scope: test}
+      - {group: tools.jackson.module, artifact: jackson-module-kotlin, when: {language: kotlin}}
+    directories: [src/main/resources/static, src/main/resources/templates]
+    links:
+      - {group: reference, title: Spring Web, docs: reference/web/servlet.html}
+      - {group: guide, title: Building a RESTful web service, href: "https://spring.io/guides/gs/rest-service/"}
+
+  - id: webflux
+    name: Spring Reactive Web
+    category: Web
+    description: Reactive web applications with Spring WebFlux and Netty.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-webflux}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-webflux-test, scope: test}
+      - {group: tools.jackson.module, artifact: jackson-module-kotlin, when: {language: kotlin}}
+      - {group: io.projectreactor.kotlin, artifact: reactor-kotlin-extensions, when: {language: kotlin}}
+      - {group: org.jetbrains.kotlinx, artifact: kotlinx-coroutines-reactor, when: {language: kotlin}}
+      - {group: org.jetbrains.kotlinx, artifact: kotlinx-coroutines-test, scope: test, when: {language: kotlin}}
+    links:
+      - {group: reference, title: Spring WebFlux, docs: reference/web/reactive.html}
+      - {group: guide, title: Building a reactive RESTful web service, href: "https://spring.io/guides/gs/reactive-rest-service/"}
+
+  - id: validation
+    name: Validation
+    category: Web
+    description: Bean Validation with Hibernate Validator.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-validation}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-validation-test, scope: test}
+    links:
+      - {group: reference, title: Validation, docs: reference/io/validation.html}
+      - {group: guide, title: Validating form input, href: "https://spring.io/guides/gs/validating-form-input/"}
+
+
+  - id: thymeleaf
+    name: Thymeleaf
+    category: Web
+    description: Server-side HTML templates for web and standalone applications.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-thymeleaf}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-thymeleaf-test, scope: test}
+      - {group: org.thymeleaf.extras, artifact: thymeleaf-extras-springsecurity6, when: {dependencies: security}}
+    directories: [src/main/resources/static, src/main/resources/templates]
+    links:
+      - {group: reference, title: Template engines, docs: "reference/web/servlet.html#web.servlet.spring-mvc.template-engines"}
+      - {group: guide, title: Handling form submission, href: "https://spring.io/guides/gs/handling-form-submission/"}
+
+  - id: security
+    name: Spring Security
+    category: Security
+    description: Authentication and access control for Spring applications.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security-test, scope: test}
+    links:
+      - {group: reference, title: Spring Security, docs: reference/web/spring-security.html}
+      - {group: guide, title: Securing a web application, href: "https://spring.io/guides/gs/securing-web/"}
+
+  - id: oauth2-client
+    name: OAuth2 Client
+    category: Security
+    description: Sign in with OAuth 2.0 and OpenID Connect providers.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security-oauth2-client}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security-oauth2-client-test, scope: test}
+    links:
+      - {group: reference, title: OAuth2 client, docs: "reference/web/spring-security.html#web.security.oauth2.client"}
+
+  - id: oauth2-resource-server
+    name: OAuth2 Resource Server
+    category: Security
+    description: Protect APIs with OAuth 2.0 bearer tokens.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security-oauth2-resource-server}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-security-oauth2-resource-server-test, scope: test}
+    links:
+      - {group: reference, title: OAuth2 resource server, docs: "reference/web/spring-security.html#web.security.oauth2.server"}
+
+  - id: jdbc
+    name: JDBC API
+    category: SQL
+    description: Database access with JdbcTemplate and a HikariCP connection pool.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-jdbc}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-jdbc-test, scope: test}
+    links:
+      - {group: reference, title: JdbcTemplate, docs: "reference/data/sql.html#data.sql.jdbc-template"}
+      - {group: guide, title: Accessing relational data using JDBC with Spring, href: "https://spring.io/guides/gs/relational-data-access/"}
+
+  - id: data-jdbc
+    name: Spring Data JDBC
+    category: SQL
+    description: Repositories over plain JDBC, without an ORM.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-jdbc}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-jdbc-test, scope: test}
+    links:
+      - {group: reference, title: Spring Data JDBC, docs: "reference/data/sql.html#data.sql.jdbc"}
+
+  - id: data-jpa
+    name: Spring Data JPA
+    category: SQL
+    description: Repositories over the Jakarta Persistence API with Hibernate.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-jpa}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-jpa-test, scope: test}
+    links:
+      - {group: reference, title: Spring Data JPA, docs: "reference/data/sql.html#data.sql.jpa-and-spring-data"}
+      - {group: guide, title: Accessing data with JPA, href: "https://spring.io/guides/gs/accessing-data-jpa/"}
+
+  - id: flyway
+    name: Flyway Migration
+    category: SQL
+    description: Versioned database migrations with Flyway.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-flyway}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-flyway-test, scope: test}
+    directories: [src/main/resources/db/migration]
+    links:
+      - {group: reference, title: Flyway migrations, docs: "how-to/data-initialization.html#howto.data-initialization.migration-tool.flyway"}
+
+  - id: liquibase
+    name: Liquibase Migration
+    category: SQL
+    description: Database schema changes with Liquibase changelogs.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-liquibase}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-liquibase-test, scope: test}
+    # Liquibase fails at startup without a master changelog.
+    layers: [liquibase]
+    links:
+      - {group: reference, title: Liquibase migrations, docs: "how-to/data-initialization.html#howto.data-initialization.migration-tool.liquibase"}
+
+  - id: postgresql
+    name: PostgreSQL Driver
+    category: SQL
+    description: JDBC driver for PostgreSQL.
+    service: postgres
+    artifacts:
+      - {group: org.postgresql, artifact: postgresql, scope: runtime}
+      - {group: org.flywaydb, artifact: flyway-database-postgresql, when: {dependencies: flyway}}
+    links:
+      - {group: reference, title: PostgreSQL JDBC driver, href: "https://jdbc.postgresql.org/documentation/"}
+      - {group: reference, title: Configure a DataSource, docs: "reference/data/sql.html#data.sql.datasource"}
+
+  - id: mysql
+    name: MySQL Driver
+    category: SQL
+    description: JDBC driver for MySQL.
+    service: mysql
+    artifacts:
+      - {group: com.mysql, artifact: mysql-connector-j, scope: runtime}
+      - {group: org.flywaydb, artifact: flyway-mysql, when: {dependencies: flyway}}
+    links:
+      - {group: reference, title: MySQL Connector/J, href: "https://dev.mysql.com/doc/connector-j/en/"}
+      - {group: reference, title: Configure a DataSource, docs: "reference/data/sql.html#data.sql.datasource"}
+      - {group: guide, title: Accessing data with MySQL, href: "https://spring.io/guides/gs/accessing-data-mysql/"}
+
+  - id: mariadb
+    name: MariaDB Driver
+    category: SQL
+    description: JDBC driver for MariaDB.
+    service: mariadb
+    artifacts:
+      - {group: org.mariadb.jdbc, artifact: mariadb-java-client, scope: runtime}
+      - {group: org.flywaydb, artifact: flyway-mysql, when: {dependencies: flyway}}
+    links:
+      - {group: reference, title: Configure a DataSource, docs: "reference/data/sql.html#data.sql.datasource"}
+
+  - id: h2
+    name: H2 Database
+    category: SQL
+    description: In-memory database with a browser console.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-h2console}
+      - {group: com.h2database, artifact: h2, scope: runtime}
+    links:
+      - {group: reference, title: H2 web console, docs: "reference/data/sql.html#data.sql.h2-web-console"}
+
+  - id: data-redis
+    name: Spring Data Redis
+    category: NoSQL
+    description: Redis key-value store access with Lettuce.
+    service: redis
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-redis}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-redis-test, scope: test}
+    links:
+      - {group: reference, title: Spring Data Redis, docs: "reference/data/nosql.html#data.nosql.redis"}
+      - {group: guide, title: Messaging with Redis, href: "https://spring.io/guides/gs/messaging-redis/"}
+
+  - id: data-mongodb
+    name: Spring Data MongoDB
+    category: NoSQL
+    description: MongoDB document store access.
+    service: mongodb
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-mongodb}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-data-mongodb-test, scope: test}
+    links:
+      - {group: reference, title: Spring Data MongoDB, docs: "reference/data/nosql.html#data.nosql.mongodb"}
+      - {group: guide, title: Accessing data with MongoDB, href: "https://spring.io/guides/gs/accessing-data-mongodb/"}
+
+  - id: kafka
+    name: Spring for Apache Kafka
+    category: Messaging
+    description: Publish, subscribe and process Kafka records.
+    service: kafka
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-kafka}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-kafka-test, scope: test}
+    links:
+      - {group: reference, title: Apache Kafka support, docs: reference/messaging/kafka.html}
+
+  - id: rabbitmq
+    name: Spring for RabbitMQ
+    category: Messaging
+    description: Messaging over AMQP with RabbitMQ.
+    service: rabbitmq
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-rabbitmq}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-rabbitmq-test, scope: test}
+    links:
+      - {group: reference, title: RabbitMQ support, docs: "reference/messaging/amqp.html#messaging.amqp.rabbitmq"}
+      - {group: guide, title: Messaging with RabbitMQ, href: "https://spring.io/guides/gs/messaging-rabbitmq/"}
+
+  - id: actuator
+    name: Spring Boot Actuator
+    category: Ops and observability
+    description: Health, metrics and other production-ready endpoints.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-actuator}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-actuator-test, scope: test}
+    links:
+      - {group: reference, title: Spring Boot Actuator, docs: reference/actuator/index.html}
+      - {group: guide, title: Building a RESTful web service with Spring Boot Actuator, href: "https://spring.io/guides/gs/actuator-service/"}
+
+  - id: prometheus
+    name: Prometheus
+    category: Ops and observability
+    description: Expose Micrometer metrics in Prometheus format through Actuator.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-actuator}
+      - {group: io.micrometer, artifact: micrometer-registry-prometheus, scope: runtime}
+    links:
+      - {group: reference, title: Prometheus, docs: "reference/actuator/metrics.html#actuator.metrics.export.prometheus"}
+
+  - id: cache
+    name: Spring Cache Abstraction
+    category: I/O
+    description: Caching with annotations over a pluggable cache provider.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-cache}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-cache-test, scope: test}
+    links:
+      - {group: reference, title: Caching, docs: reference/io/caching.html}
+      - {group: guide, title: Caching data with Spring, href: "https://spring.io/guides/gs/caching/"}
+
+  - id: testcontainers
+    name: Testcontainers
+    category: Testing
+    description: Throwaway containers for the selected services in tests and development.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-testcontainers, scope: test}
+      - {group: org.testcontainers, artifact: testcontainers-junit-jupiter, scope: test}
+    links:
+      - {group: reference, title: Testcontainers support, docs: reference/testing/testcontainers.html}
+      - {group: reference, title: Testcontainers at development time, docs: "reference/features/dev-services.html#features.dev-services.testcontainers"}
+
+# Backing services that dependencies refer to with `service:`. compose is
+# the compose.yaml service, named by the ID; images are Docker official
+# images, and Spring Boot's Docker Compose support recognizes them by name.
+# Credentials are local-development placeholders. testcontainers is the
+# container tests start: a Testcontainers 2 module class (artifact under
+# org.testcontainers), or a generic container with exposed ports.
+services:
+  - id: postgres
+    compose:
+      image: postgres:latest
+      ports: ["5432"]
+      environment: {POSTGRES_DB: appdb, POSTGRES_USER: app, POSTGRES_PASSWORD: secret}
+    testcontainers:
+      image: postgres:latest
+      class: org.testcontainers.postgresql.PostgreSQLContainer
+      artifact: testcontainers-postgresql
+      docs: "https://java.testcontainers.org/modules/databases/postgres/"
+  - id: mysql
+    compose:
+      image: mysql:latest
+      ports: ["3306"]
+      environment: {MYSQL_DATABASE: appdb, MYSQL_USER: app, MYSQL_PASSWORD: secret, MYSQL_ROOT_PASSWORD: root-secret}
+    testcontainers:
+      image: mysql:latest
+      class: org.testcontainers.mysql.MySQLContainer
+      artifact: testcontainers-mysql
+      docs: "https://java.testcontainers.org/modules/databases/mysql/"
+  - id: mariadb
+    compose:
+      image: mariadb:latest
+      ports: ["3306"]
+      environment: {MARIADB_DATABASE: appdb, MARIADB_USER: app, MARIADB_PASSWORD: secret, MARIADB_ROOT_PASSWORD: root-secret}
+    testcontainers:
+      image: mariadb:latest
+      class: org.testcontainers.mariadb.MariaDBContainer
+      artifact: testcontainers-mariadb
+      docs: "https://java.testcontainers.org/modules/databases/mariadb/"
+  - id: redis
+    compose:
+      image: redis:latest
+      ports: ["6379"]
+    # No Redis module in Boot's dependency management: a generic container,
+    # which Spring Boot matches by its image name.
+    testcontainers:
+      image: redis:latest
+      ports: ["6379"]
+      docs: "https://java.testcontainers.org/features/creating_container/"
+  - id: mongodb
+    compose:
+      image: mongo:latest
+      ports: ["27017"]
+      environment: {MONGO_INITDB_DATABASE: appdb, MONGO_INITDB_ROOT_USERNAME: app, MONGO_INITDB_ROOT_PASSWORD: secret}
+    testcontainers:
+      image: mongo:latest
+      class: org.testcontainers.mongodb.MongoDBContainer
+      artifact: testcontainers-mongodb
+      docs: "https://java.testcontainers.org/modules/databases/mongodb/"
+  - id: rabbitmq
+    compose:
+      image: rabbitmq:latest
+      ports: ["5672"]
+      environment: {RABBITMQ_DEFAULT_USER: app, RABBITMQ_DEFAULT_PASS: secret}
+    testcontainers:
+      image: rabbitmq:latest
+      class: org.testcontainers.rabbitmq.RabbitMQContainer
+      artifact: testcontainers-rabbitmq
+      docs: "https://java.testcontainers.org/modules/rabbitmq/"
+  # Spring Boot has no Docker Compose service connection for Kafka, so it
+  # is a Testcontainers-only service.
+  - id: kafka
+    testcontainers:
+      image: apache/kafka-native:latest
+      class: org.testcontainers.kafka.KafkaContainer
+      artifact: testcontainers-kafka
+      docs: "https://java.testcontainers.org/modules/kafka/"

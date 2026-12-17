@@ -1,0 +1,18 @@
+package {{ .Package }}
+
+import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
+{{- if .Containers }}
+import org.springframework.context.annotation.Import
+{{- end }}
+{{ if .Containers }}
+@Import(TestcontainersConfiguration::class)
+{{- end }}
+@SpringBootTest
+class {{ .AppClass }}Tests {
+
+	@Test
+	fun contextLoads() {
+	}
+
+}

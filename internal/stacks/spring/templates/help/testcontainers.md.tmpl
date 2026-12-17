@@ -1,0 +1,9 @@
+`TestcontainersConfiguration` starts these containers for the tests, and
+Spring Boot connects to them through `@ServiceConnection`:
+
+{{ range .Containers -}}
+- {{ .Service }}: [`{{ .Image }}`]({{ .ImageDocs }}), [{{ if .Generic }}generic container{{ else }}module guide{{ end }}]({{ .Docs }})
+{{ end }}
+Tests need a running Docker. To develop against the same containers, run
+`Test{{ .AppClass }}` from your IDE, or `{{ .RunCommand }}`. The images use the
+`latest` tag: pin them to the versions you run in production.

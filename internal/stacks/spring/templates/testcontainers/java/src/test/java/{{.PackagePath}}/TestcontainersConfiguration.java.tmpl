@@ -1,0 +1,25 @@
+package {{ .Package }};
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+{{- range .ContainerImports }}
+import {{ . }};
+{{- end }}
+
+@TestConfiguration(proxyBeanMethods = false)
+class TestcontainersConfiguration {
+{{ range .Containers }}
+	@Bean
+	@ServiceConnection{{ with .ConnectionName }}(name = {{ javaString . }}){{ end }}
+{{- if .Generic }}
+	GenericContainer<?> {{ .Bean }}() {
+		return new GenericContainer<>(DockerImageName.parse({{ javaString .Image }})).withExposedPorts({{ .ExposedPorts }});
+	}
+{{- else }}
+	{{ .SimpleName }} {{ .Bean }}() {
+		return new {{ .SimpleName }}(DockerImageName.parse({{ javaString .Image }}));
+	}
+{{- end }}
+{{ end }}
+}

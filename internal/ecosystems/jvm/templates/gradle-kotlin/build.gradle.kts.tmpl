@@ -1,0 +1,53 @@
+plugins {
+{{- range .Plugins }}
+{{- if not .Version }}
+	{{ .ID }}
+{{- else }}
+	id("{{ .ID }}") version "{{ .Version }}"
+{{- end }}
+{{- end }}
+}
+
+group = "{{ .Group }}"
+version = "{{ .Version }}"
+{{- with .Description }}
+description = {{ kotlinString . }}
+{{- end }}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of({{ .JavaVersion }})
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+{{- range .Dependencies }}
+	{{ .Configuration }}("{{ .Notation }}")
+{{- end }}
+}
+{{- if and .IsKotlin .Kotlin.CompilerArgs }}
+
+kotlin {
+	compilerOptions {
+		freeCompilerArgs.addAll({{ range $i, $a := .Kotlin.CompilerArgs }}{{ if $i }}, {{ end }}{{ kotlinString $a }}{{ end }})
+	}
+}
+{{- end }}
+{{- if and .IsKotlin .Kotlin.AllOpenAnnotations }}
+
+allOpen {
+{{- range .Kotlin.AllOpenAnnotations }}
+	annotation({{ kotlinString . }})
+{{- end }}
+}
+{{- end }}
+{{- if .JUnitPlatform }}
+
+tasks.withType<Test> {
+	useJUnitPlatform()
+}
+{{- end }}

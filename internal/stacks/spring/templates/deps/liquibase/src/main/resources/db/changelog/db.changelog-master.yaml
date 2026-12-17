@@ -1,0 +1,3 @@
+# Master changelog: Spring Boot runs it at startup. Add changesets here, or
+# include other changelog files.
+databaseChangeLog: []

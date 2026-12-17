@@ -30,19 +30,19 @@ func TestRun(t *testing.T) {
 			name:       "help flag prints usage to stderr",
 			args:       []string{"--help"},
 			wantCode:   cli.ExitOK,
-			wantStderr: "Usage: autumn",
+			wantStderr: "Usage:\n  autumn",
 		},
 		{
 			name:       "no args prints usage",
 			args:       nil,
 			wantCode:   cli.ExitOK,
-			wantStderr: "Usage: autumn",
+			wantStderr: "Usage:\n  autumn",
 		},
 		{
 			name:       "unknown flag is a usage error",
 			args:       []string{"--bogus"},
 			wantCode:   cli.ExitUsage,
-			wantStderr: "flag provided but not defined: -bogus",
+			wantStderr: "unknown flag: --bogus",
 		},
 		{
 			name:       "unexpected argument is a usage error",

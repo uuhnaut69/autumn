@@ -1,0 +1,3 @@
+# Vendored build-wrapper assets are byte-exact copies of their official
+# distributions (scripts/update-wrappers.sh); git must never normalize them.
+internal/ecosystems/jvm/templates/wrapper/** -text

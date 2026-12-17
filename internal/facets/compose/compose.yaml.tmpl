@@ -1,0 +1,23 @@
+services:
+{{- range .Services }}
+  {{ .Name }}:
+    image: {{ yamlString .Image }}
+{{- with .Environment }}
+    environment:
+{{- range $key, $value := . }}
+      {{ $key }}: {{ yamlString $value }}
+{{- end }}
+{{- end }}
+{{- with .Ports }}
+    ports:
+{{- range . }}
+      - {{ yamlString . }}
+{{- end }}
+{{- end }}
+{{- with .Labels }}
+    labels:
+{{- range $key, $value := . }}
+      {{ yamlString $key }}: {{ yamlString $value }}
+{{- end }}
+{{- end }}
+{{- end }}

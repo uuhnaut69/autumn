@@ -1,0 +1,8 @@
+# gradle 9.9.4, maven-wrapper 3.3.4, maven 3.10.3
+a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59  gradle/executable_gradlew
+621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/gradle/wrapper/gradle-wrapper.jar
+e4434142f1340452bb5f8643ffb9aab5e1835ea8db5900ccdfbe2b72feebb55c  gradle/gradle/wrapper/gradle-wrapper.properties.tmpl
+f17917f8dbe61182b149273ee78090fec1197442c3f38276af907bfa5190db16  gradle/gradlew.bat
+3a8140126e943d5ebe1130d839833df103862dd87151306b9264ea5cc8bf8e0b  maven/dot_mvn/wrapper/maven-wrapper.properties.tmpl
+cae96cef89ebea3531221f4ae17c23cf8edf67d00eae8306d4186ae1bbed4d02  maven/executable_mvnw
+46eedb8419bd14fe70d5bb2916d7b6f51806e51b39d5b76a42610384ca929c1c  maven/mvnw.cmd

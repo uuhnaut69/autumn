@@ -1,0 +1,16 @@
+# {{ .Name }}
+
+Documentation and notes for the technologies this project uses.
+{{- range .Groups }}
+
+## {{ .Title }}
+{{ range .Links }}
+- [{{ .Title }}]({{ .Href }})
+{{- end }}
+{{- end }}
+{{- range .Sections }}
+
+## {{ .Title }}
+
+{{ .Body }}
+{{- end }}
