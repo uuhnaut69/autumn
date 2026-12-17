@@ -34,7 +34,7 @@ linters:
     - usestdlibvars
 
   settings:
-    # The dependency rule from SPEC.md: arrows point one way only.
+    # The dependency rule (docs/adr/0001-stack-architecture.md): arrows point one way only.
     # internal/app/arch_test.go asserts the same rules plus those depguard
     # cannot express (no facet imports another facet, no stack another stack).
     depguard:
