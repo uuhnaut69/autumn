@@ -95,7 +95,7 @@ This is the ordered index.
 
 ### Phase 3: First real slice, the default Spring project
 
-- [ ] Task 12: `jvm`: languages, shared options, validators (M)
+- [x] Task 12: `jvm`: languages, shared options, validators (M)
 - [ ] Task 13: Vendored Maven and Gradle wrappers and the update script (M)
 - [ ] Task 14: `jvm`: Build model and the Gradle Kotlin DSL build system (M)
 - [ ] Task 15: `spring` stack skeleton: descriptor, catalog, source layers (M)
