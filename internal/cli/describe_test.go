@@ -42,6 +42,11 @@ func TestDescribePrintsTheSchema(t *testing.T) {
 		"Letters", "alpha", "Alpha", "beta", "Beta",
 		"Numbers", "one", "One",
 	)
+	for i, line := range strings.Split(r.stdout, "\n") {
+		if strings.TrimRight(line, " \t") != line {
+			t.Errorf("line %d has trailing whitespace: %q", i+1, line)
+		}
+	}
 }
 
 func TestDescribeShowsDerivedDefaultsAndChoiceDescriptions(t *testing.T) {

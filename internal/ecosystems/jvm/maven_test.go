@@ -47,17 +47,16 @@ func TestMavenPOM(t *testing.T) {
 	pom := scaffoldtest.Content(t, p.Tree, "pom.xml")
 
 	for path, want := range map[string]string{
-		"project/modelVersion":                    "4.0.0",
-		"project/parent/groupId":                  "org.example",
-		"project/parent/artifactId":               "example-parent",
-		"project/parent/version":                  "4.2.0",
-		"project/groupId":                         "com.acme",
-		"project/artifactId":                      "demo-app",
-		"project/version":                         "1.0.0",
-		"project/name":                            "Demo & Co",
-		"project/description":                     `Say "hi" <now>`,
-		"project/properties/java.version":         "21",
-		"project/build/plugins/plugin/artifactId": "example-maven-plugin",
+		"project/modelVersion":            "4.0.0",
+		"project/parent/groupId":          "org.example",
+		"project/parent/artifactId":       "example-parent",
+		"project/parent/version":          "4.2.0",
+		"project/groupId":                 "com.acme",
+		"project/artifactId":              "demo-app",
+		"project/version":                 "1.0.0",
+		"project/name":                    "Demo & Co",
+		"project/description":             `Say "hi" <now>`,
+		"project/properties/java.version": "21",
 	} {
 		if got := scaffoldtest.XMLText(t, pom, path); got != want {
 			t.Errorf("%s = %q, want %q", path, got, want)
@@ -65,7 +64,9 @@ func TestMavenPOM(t *testing.T) {
 	}
 
 	artifacts := scaffoldtest.XMLTexts(t, pom, "project/dependencies/dependency/artifactId")
-	wantOrder := []string{"compile", "compile-only", "dev-only", "runtime", "processor", "provided", "test", "test-runtime"}
+	// Annotation processors are not dependencies in Maven: see
+	// TestMavenAnnotationProcessors.
+	wantOrder := []string{"compile", "compile-only", "dev-only", "runtime", "provided", "test", "test-runtime"}
 	if !slices.Equal(artifacts, wantOrder) {
 		t.Fatalf("dependencies = %q, want %q", artifacts, wantOrder)
 	}
@@ -77,7 +78,6 @@ func TestMavenPOM(t *testing.T) {
 		{"", "true", ""},
 		{"runtime", "true", ""},
 		{"runtime", "", "2.0"},
-		{"", "true", ""},
 		{"provided", "", ""},
 		{"test", "", ""},
 		{"test", "", ""},
@@ -114,6 +114,44 @@ func dependencyBlocks(t *testing.T, pom string) []map[string]string {
 		out = append(out, m)
 		rest = rest[end:]
 	}
+}
+
+func TestMavenAnnotationProcessors(t *testing.T) {
+	t.Parallel()
+
+	b := mavenBuild()
+	b.AddDependency(jvm.Dependency{Group: "g", Artifact: "versioned-processor", Version: "1.2", Scope: jvm.AnnotationProcessor})
+	pom := scaffoldtest.Content(t, emit(t, jvm.Maven, b).Tree, "pom.xml")
+
+	plugins := scaffoldtest.XMLTexts(t, pom, "project/build/plugins/plugin/artifactId")
+	if !slices.Equal(plugins, []string{"example-maven-plugin", "maven-compiler-plugin"}) {
+		t.Fatalf("plugins = %q", plugins)
+	}
+	// Since JDK 23 javac no longer discovers processors on the class path,
+	// so they are declared explicitly, for main compilation only.
+	exec := "project/build/plugins/plugin/executions/execution"
+	for path, want := range map[string]string{
+		exec + "/id":         "default-compile",
+		exec + "/goals/goal": "compile",
+	} {
+		if got := scaffoldtest.XMLText(t, pom, path); got != want {
+			t.Errorf("%s = %q, want %q", path, got, want)
+		}
+	}
+	paths := exec + "/configuration/annotationProcessorPaths/path"
+	if got := scaffoldtest.XMLTexts(t, pom, paths+"/artifactId"); !slices.Equal(got, []string{"processor", "versioned-processor"}) {
+		t.Errorf("processor paths = %q", got)
+	}
+	if got := scaffoldtest.XMLTexts(t, pom, paths+"/version"); !slices.Equal(got, []string{"1.2"}) {
+		t.Errorf("processor versions = %q", got)
+	}
+}
+
+func TestMavenWithoutAnnotationProcessors(t *testing.T) {
+	t.Parallel()
+
+	b := sampleBuild()
+	scaffoldtest.AssertNotContains(t, emit(t, jvm.Maven, b).Tree, "pom.xml", "maven-compiler-plugin", "annotationProcessorPaths")
 }
 
 func TestMavenWithoutParentOrDescription(t *testing.T) {

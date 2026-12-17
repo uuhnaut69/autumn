@@ -98,3 +98,20 @@ func TestWarPackaging(t *testing.T) {
 	scaffoldtest.AssertNotContains(t, emit(t, jvm.GradleKotlin, jar).Tree, "build.gradle.kts", "\twar\n")
 	scaffoldtest.AssertNotContains(t, emit(t, jvm.Maven, jar).Tree, "pom.xml", "<packaging>")
 }
+
+func TestParseScope(t *testing.T) {
+	t.Parallel()
+
+	for s := jvm.Compile; s <= jvm.TestRuntime; s++ {
+		got, err := jvm.ParseScope(s.String())
+		if err != nil || got != s {
+			t.Errorf("ParseScope(%q) = %v, %v", s.String(), got, err)
+		}
+	}
+	if got, err := jvm.ParseScope(""); err != nil || got != jvm.Compile {
+		t.Errorf("ParseScope(\"\") = %v, %v; want compile", got, err)
+	}
+	if _, err := jvm.ParseScope("Scope(99)"); err == nil {
+		t.Error("ParseScope accepted an unknown scope")
+	}
+}

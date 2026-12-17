@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"strings"
@@ -92,8 +93,10 @@ func writeCatalog(ew *errWriter, o *option.Option) {
 	}
 	// One tabwriter for all categories keeps the columns aligned; category
 	// headings have no tab, which ends a column block, so headings are
-	// written as cells too.
-	tw := tabwriter.NewWriter(ew, 0, 0, 2, ' ', 0)
+	// written as cells too, and the padding this leaves after them is
+	// trimmed.
+	var buf bytes.Buffer
+	tw := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
 	for _, cat := range order {
 		indent := "  "
 		if cat != "" {
@@ -109,6 +112,9 @@ func writeCatalog(ew *errWriter, o *option.Option) {
 		}
 	}
 	_ = tw.Flush()
+	for line := range strings.Lines(buf.String()) {
+		ew.printf("%s\n", strings.TrimRight(line, " \n"))
+	}
 }
 
 func titleCase(s string) string {

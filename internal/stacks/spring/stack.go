@@ -30,8 +30,12 @@ type Stack struct {
 }
 
 // New returns the Spring stack over its bundled catalog.
-func New() (*Stack, error) {
-	c, err := loadCatalog()
+func New() (*Stack, error) { return newStack(catalogYAML) }
+
+// newStack builds the stack over a catalog document and validates the
+// parts of the catalog that refer to the stack's options and templates.
+func newStack(doc []byte) (*Stack, error) {
+	c, err := parseCatalog(doc)
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +43,11 @@ func New() (*Stack, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Stack{catalog: c, renderer: r}, nil
+	s := &Stack{catalog: c, renderer: r}
+	if err := c.validateAgainst(s.Descriptor().Schema, templates); err != nil {
+		return nil, fmt.Errorf("spring catalog: %w", err)
+	}
+	return s, nil
 }
 
 // Descriptor implements scaffold.Stack.
@@ -69,6 +77,7 @@ func (s *Stack) Descriptor() scaffold.Descriptor {
 				Kind: option.Enum, Default: "properties",
 				Choices: []option.Choice{{ID: "properties", Name: "Properties"}, {ID: "yaml", Name: "YAML"}},
 			},
+			s.catalog.dependenciesOption(),
 		}, Constraints: []option.Constraint{s.kotlinJavaVersions()}},
 	}
 }

@@ -16,3 +16,80 @@ java:
 kotlin:
   version: 2.4.21
   java-versions: ["17", "21", "25"]
+
+# Dependencies users can select, grouped by category in catalog order. IDs
+# match start.spring.io's. Coordinates are verified against Maven Central
+# for Boot 4.2.0; versions come from Boot's dependency management. Artifact
+# scopes: compile (default), compile-only, development-only, runtime,
+# annotation-processor, provided-runtime, test, test-runtime. `when:`
+# selects on option values (AND across keys, any listed value within one).
+# Link `docs:` paths are relative to the pinned Boot version's docs.
+dependencies:
+  - id: devtools
+    name: Spring Boot DevTools
+    category: Developer tools
+    description: Fast application restarts, LiveReload and development-time configuration.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-devtools, scope: development-only}
+    links:
+      - {group: reference, title: Spring Boot DevTools, docs: reference/using/devtools.html}
+
+  - id: configuration-processor
+    name: Spring Configuration Processor
+    category: Developer tools
+    description: Generates metadata for your @ConfigurationProperties, for IDE completion.
+    artifacts:
+      # A Java annotation processor does nothing for Kotlin sources without kapt.
+      - {group: org.springframework.boot, artifact: spring-boot-configuration-processor, scope: annotation-processor, when: {language: java}}
+    links:
+      - {group: reference, title: Configuration metadata annotation processor, docs: specification/configuration-metadata/annotation-processor.html}
+
+  - id: web
+    name: Spring Web
+    category: Web
+    description: Web and RESTful applications with Spring MVC and embedded Tomcat.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-webmvc}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-webmvc-test, scope: test}
+      - {group: tools.jackson.module, artifact: jackson-module-kotlin, when: {language: kotlin}}
+    directories: [src/main/resources/static, src/main/resources/templates]
+    links:
+      - {group: reference, title: Spring Web, docs: reference/web/servlet.html}
+      - {group: guide, title: Building a RESTful web service, href: "https://spring.io/guides/gs/rest-service/"}
+
+  - id: webflux
+    name: Spring Reactive Web
+    category: Web
+    description: Reactive web applications with Spring WebFlux and Netty.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-webflux}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-webflux-test, scope: test}
+      - {group: tools.jackson.module, artifact: jackson-module-kotlin, when: {language: kotlin}}
+      - {group: io.projectreactor.kotlin, artifact: reactor-kotlin-extensions, when: {language: kotlin}}
+      - {group: org.jetbrains.kotlinx, artifact: kotlinx-coroutines-reactor, when: {language: kotlin}}
+      - {group: org.jetbrains.kotlinx, artifact: kotlinx-coroutines-test, scope: test, when: {language: kotlin}}
+    links:
+      - {group: reference, title: Spring WebFlux, docs: reference/web/reactive.html}
+      - {group: guide, title: Building a reactive RESTful web service, href: "https://spring.io/guides/gs/reactive-rest-service/"}
+
+  - id: validation
+    name: Validation
+    category: Web
+    description: Bean Validation with Hibernate Validator.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-validation}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-validation-test, scope: test}
+    links:
+      - {group: reference, title: Validation, docs: reference/io/validation.html}
+      - {group: guide, title: Validating form input, href: "https://spring.io/guides/gs/validating-form-input/"}
+
+  - id: actuator
+    name: Spring Boot Actuator
+    category: Ops and observability
+    description: Health, metrics and other production-ready endpoints.
+    artifacts:
+      - {group: org.springframework.boot, artifact: spring-boot-starter-actuator}
+      - {group: org.springframework.boot, artifact: spring-boot-starter-actuator-test, scope: test}
+    links:
+      - {group: reference, title: Spring Boot Actuator, docs: reference/actuator/index.html}
+      - {group: guide, title: Building a RESTful web service with Spring Boot Actuator, href: "https://spring.io/guides/gs/actuator-service/"}

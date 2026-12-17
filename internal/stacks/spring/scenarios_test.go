@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/uuhnaut69/autumn/internal/ecosystems/jvm"
 	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
 	"github.com/uuhnaut69/autumn/internal/facets/helpdoc"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
@@ -366,5 +367,171 @@ func TestYAMLConfig(t *testing.T) {
 	doc := scaffoldtest.Content(t, tree, "src/main/resources/application.yaml")
 	if got := scaffoldtest.YAMLValue(t, doc, "spring.application.name"); got != "my: app" {
 		t.Errorf("spring.application.name = %q", got)
+	}
+}
+
+// artifactWant is one build dependency a scenario expects.
+type artifactWant struct {
+	group, artifact string
+	scope           jvm.Scope
+}
+
+// dependencyArtifacts are the build dependencies each catalog entry adds,
+// per language.
+var dependencyArtifacts = map[string]map[string][]artifactWant{
+	"web": {
+		"java": {
+			{"org.springframework.boot", "spring-boot-starter-webmvc", jvm.Compile},
+			{"org.springframework.boot", "spring-boot-starter-webmvc-test", jvm.Test},
+		},
+		"kotlin": {
+			{"org.springframework.boot", "spring-boot-starter-webmvc", jvm.Compile},
+			{"tools.jackson.module", "jackson-module-kotlin", jvm.Compile},
+			{"org.springframework.boot", "spring-boot-starter-webmvc-test", jvm.Test},
+		},
+	},
+	"webflux": {
+		"java": {
+			{"org.springframework.boot", "spring-boot-starter-webflux", jvm.Compile},
+			{"org.springframework.boot", "spring-boot-starter-webflux-test", jvm.Test},
+		},
+		"kotlin": {
+			{"org.springframework.boot", "spring-boot-starter-webflux", jvm.Compile},
+			{"tools.jackson.module", "jackson-module-kotlin", jvm.Compile},
+			{"io.projectreactor.kotlin", "reactor-kotlin-extensions", jvm.Compile},
+			{"org.jetbrains.kotlinx", "kotlinx-coroutines-reactor", jvm.Compile},
+			{"org.springframework.boot", "spring-boot-starter-webflux-test", jvm.Test},
+			{"org.jetbrains.kotlinx", "kotlinx-coroutines-test", jvm.Test},
+		},
+	},
+	"validation": {
+		"java": {
+			{"org.springframework.boot", "spring-boot-starter-validation", jvm.Compile},
+			{"org.springframework.boot", "spring-boot-starter-validation-test", jvm.Test},
+		},
+	},
+	"actuator": {
+		"java": {
+			{"org.springframework.boot", "spring-boot-starter-actuator", jvm.Compile},
+			{"org.springframework.boot", "spring-boot-starter-actuator-test", jvm.Test},
+		},
+	},
+	"devtools": {
+		"java": {{"org.springframework.boot", "spring-boot-devtools", jvm.DevelopmentOnly}},
+	},
+	"configuration-processor": {
+		// Without kapt a Java annotation processor does nothing for Kotlin
+		// sources, so Kotlin projects leave it out.
+		"java":   {{"org.springframework.boot", "spring-boot-configuration-processor", jvm.AnnotationProcessor}},
+		"kotlin": {},
+	},
+}
+
+// wantedArtifacts returns what a dependency adds for a language; entries
+// without a Kotlin row add the same as for Java.
+func wantedArtifacts(id, lang string) []artifactWant {
+	if w, ok := dependencyArtifacts[id][lang]; ok {
+		return w
+	}
+	return dependencyArtifacts[id]["java"]
+}
+
+func TestDependencyArtifacts(t *testing.T) {
+	t.Parallel()
+
+	for id := range dependencyArtifacts {
+		for _, lang := range []string{"java", "kotlin"} {
+			for _, build := range []string{"gradle-kotlin", "gradle-groovy", "maven"} {
+				t.Run(id+"/"+lang+"/"+build, func(t *testing.T) {
+					t.Parallel()
+					tree := generate(t, map[string]any{"dependencies": []string{id}, "language": lang, "build": build})
+					for _, w := range wantedArtifacts(id, lang) {
+						assertBuildDependency(t, tree, build, w)
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestConfigurationProcessorIsJavaOnly(t *testing.T) {
+	t.Parallel()
+
+	for _, build := range []string{"gradle-kotlin", "maven"} {
+		file := map[string]string{"gradle-kotlin": "build.gradle.kts", "maven": "pom.xml"}[build]
+		tree := generate(t, map[string]any{"dependencies": []string{"configuration-processor"}, "language": "kotlin", "build": build})
+		scaffoldtest.AssertNotContains(t, tree, file, "spring-boot-configuration-processor", "annotationProcessor")
+	}
+}
+
+func TestJacksonKotlinOnlyForKotlin(t *testing.T) {
+	t.Parallel()
+
+	java := generate(t, map[string]any{"dependencies": []string{"web", "webflux"}})
+	scaffoldtest.AssertNotContains(t, java, "build.gradle.kts", "jackson-module-kotlin", "kotlinx-coroutines", "reactor-kotlin")
+	kotlin := generate(t, map[string]any{"dependencies": []string{"web", "webflux"}, "language": "kotlin"})
+	// Added once even though both entries ask for it.
+	if n := strings.Count(scaffoldtest.Content(t, kotlin, "build.gradle.kts"), "jackson-module-kotlin"); n != 1 {
+		t.Errorf("jackson-module-kotlin appears %d times", n)
+	}
+}
+
+func TestWebAddsResourceDirectories(t *testing.T) {
+	t.Parallel()
+
+	dirs := []string{"src/main/resources/static/", "src/main/resources/templates/"}
+	scaffoldtest.AssertPaths(t, generate(t, map[string]any{"dependencies": []string{"web"}}), dirs, nil)
+	scaffoldtest.AssertPaths(t, generate(t, map[string]any{"dependencies": []string{"webflux"}}), nil, dirs)
+}
+
+func TestDependencyHelpLinks(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, map[string]any{"dependencies": []string{"web", "webflux", "validation", "actuator", "devtools", "configuration-processor"}})
+	scaffoldtest.AssertContains(t, tree, "HELP.md",
+		"[Spring Web](https://docs.spring.io/spring-boot/4.2.0/reference/web/servlet.html)",
+		"[Spring WebFlux](https://docs.spring.io/spring-boot/4.2.0/reference/web/reactive.html)",
+		"[Validation](https://docs.spring.io/spring-boot/4.2.0/reference/io/validation.html)",
+		"[Spring Boot Actuator](https://docs.spring.io/spring-boot/4.2.0/reference/actuator/index.html)",
+		"[Spring Boot DevTools](https://docs.spring.io/spring-boot/4.2.0/reference/using/devtools.html)",
+		"[Configuration metadata annotation processor](https://docs.spring.io/spring-boot/4.2.0/specification/configuration-metadata/annotation-processor.html)",
+		"## Guides\n",
+		"[Building a RESTful web service](https://spring.io/guides/gs/rest-service/)",
+		"[Building a reactive RESTful web service](https://spring.io/guides/gs/reactive-rest-service/)",
+		"[Validating form input](https://spring.io/guides/gs/validating-form-input/)",
+		"[Building a RESTful web service with Spring Boot Actuator](https://spring.io/guides/gs/actuator-service/)",
+	)
+	scaffoldtest.AssertNotContains(t, generate(t, nil), "HELP.md", "## Guides")
+}
+
+// assertBuildDependency checks that the build file declares a dependency
+// with the configuration or scope its neutral scope maps to.
+func assertBuildDependency(t *testing.T, tree *filetree.Tree, build string, w artifactWant) {
+	t.Helper()
+	coords := w.group + ":" + w.artifact
+	gradle := map[jvm.Scope]string{
+		jvm.Compile: "implementation", jvm.DevelopmentOnly: "developmentOnly",
+		jvm.AnnotationProcessor: "annotationProcessor", jvm.Test: "testImplementation",
+	}[w.scope]
+	switch build {
+	case "gradle-kotlin":
+		scaffoldtest.AssertContains(t, tree, "build.gradle.kts", "\t"+gradle+"(\""+coords+"\")\n")
+	case "gradle-groovy":
+		scaffoldtest.AssertContains(t, tree, "build.gradle", "\t"+gradle+" '"+coords+"'\n")
+	case "maven":
+		pom := scaffoldtest.Content(t, tree, "pom.xml")
+		if w.scope == jvm.AnnotationProcessor {
+			paths := scaffoldtest.XMLTexts(t, pom, "project/build/plugins/plugin/executions/execution/configuration/annotationProcessorPaths/path/artifactId")
+			if !slices.Contains(paths, w.artifact) {
+				t.Errorf("%s is not on the annotation processor path %q", coords, paths)
+			}
+			return
+		}
+		want := map[jvm.Scope]string{
+			jvm.Compile:         "<artifactId>" + w.artifact + "</artifactId>\n\t\t</dependency>",
+			jvm.DevelopmentOnly: "<artifactId>" + w.artifact + "</artifactId>\n\t\t\t<scope>runtime</scope>\n\t\t\t<optional>true</optional>\n\t\t</dependency>",
+			jvm.Test:            "<artifactId>" + w.artifact + "</artifactId>\n\t\t\t<scope>test</scope>\n\t\t</dependency>",
+		}[w.scope]
+		scaffoldtest.AssertContains(t, tree, "pom.xml", "<groupId>"+w.group+"</groupId>\n\t\t\t"+want)
 	}
 }

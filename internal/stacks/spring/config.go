@@ -29,6 +29,10 @@ type config struct {
 
 	// build accumulates the build model; the buildFile contributor emits it.
 	build *jvm.Build
+	// values are the resolved options, for catalog selectors.
+	values option.Values
+	// dependencies are the selected catalog entries, in catalog order.
+	dependencies []*dependency
 }
 
 func newConfig(in option.Values, c *catalog) (*config, error) {
@@ -55,6 +59,9 @@ func newConfig(in option.Values, c *catalog) (*config, error) {
 		KotlinVersion: c.Kotlin.Version,
 
 		DependencyManagementVersion: c.DependencyManagementPlugin,
+
+		values:       in,
+		dependencies: c.selected(in),
 	}
 	cfg.build = &jvm.Build{
 		Group:       cfg.Group,

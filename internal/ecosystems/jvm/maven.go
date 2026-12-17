@@ -23,6 +23,8 @@ type mavenData struct {
 	IsKotlin     bool
 	// KotlinArtifacts are kotlin-maven-plugin dependencies for compiler plugins.
 	KotlinArtifacts []string
+	// AnnotationProcessors go on the compiler's processor path.
+	AnnotationProcessors []Dependency
 }
 
 type mavenDependency struct {
@@ -48,6 +50,10 @@ func (maven) Emit(_ context.Context, b *Build, p *scaffold.Project) error {
 		data.Properties = append(data.Properties, Property{Name: "kotlin.version", Value: b.Kotlin.Version})
 	}
 	for _, d := range b.Dependencies() {
+		if d.Scope == AnnotationProcessor {
+			data.AnnotationProcessors = append(data.AnnotationProcessors, d)
+			continue
+		}
 		scope, optional := mavenScope(d.Scope)
 		data.Dependencies = append(data.Dependencies, mavenDependency{Dependency: d, MavenScope: scope, Optional: optional})
 	}
@@ -64,13 +70,15 @@ func (maven) Emit(_ context.Context, b *Build, p *scaffold.Project) error {
 
 // mavenScope maps a neutral scope to a Maven scope and optional flag.
 // Optional dependencies are not passed on to consumers of the artifact,
-// which is how Maven expresses compile-only, development-only and
-// annotation-processor dependencies.
+// which is how Maven expresses compile-only and development-only
+// dependencies. Annotation processors are not dependencies at all: since
+// JDK 23 javac no longer discovers them on the class path, so Emit lists
+// them on the compiler plugin's annotationProcessorPaths instead.
 func mavenScope(s Scope) (scope string, optional bool) {
 	switch s {
 	case Compile:
 		return "", false
-	case CompileOnly, AnnotationProcessor:
+	case CompileOnly:
 		return "", true
 	case DevelopmentOnly:
 		return "runtime", true

@@ -2,6 +2,7 @@ package spring
 
 import (
 	"context"
+	"slices"
 
 	"github.com/uuhnaut69/autumn/internal/ecosystems/jvm"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
@@ -14,10 +15,11 @@ func (s *Stack) contributors() []scaffold.Contributor[*config] {
 	return []scaffold.Contributor[*config]{
 		bootPlatform{},           // Boot plugin and starters
 		helpLinks{s.renderer},    // Boot and build plugin docs → helpdoc facet
+		catalogArtifacts{},       // selected dependencies → build deps, directories, help links
 		kotlinSupport{},          // compiler plugins and libraries (Kotlin only)
 		warPackaging{},           // war packaging, web starter, provided Tomcat (war only)
 		buildFile{},              // jvm.BuildSystem strategy renders build files and wrapper
-		sourceLayers{s.renderer}, // lang/<l>, config/<f>, packaging/war/<l>
+		sourceLayers{s.renderer}, // lang/<l>, config/<f>, packaging/war/<l>, deps/<layer>
 	}
 }
 
@@ -42,6 +44,13 @@ func (c sourceLayers) Contribute(_ context.Context, cfg *config, p *scaffold.Pro
 	}
 	if cfg.Packaging == "war" {
 		layers = append(layers, "templates/packaging/war/"+string(cfg.Language.ID))
+	}
+	for _, d := range cfg.dependencies {
+		for _, l := range d.Layers {
+			if layer := dependencyLayer(l); !slices.Contains(layers, layer) {
+				layers = append(layers, layer)
+			}
+		}
 	}
 	return c.r.Layers(templates, layers, cfg, p.Tree)
 }

@@ -45,6 +45,19 @@ func (s Scope) String() string {
 	}
 }
 
+// ParseScope returns the scope a String form names; "" means Compile.
+func ParseScope(name string) (Scope, error) {
+	if name == "" {
+		return Compile, nil
+	}
+	for s := Compile; s <= TestRuntime; s++ {
+		if s.String() == name {
+			return s, nil
+		}
+	}
+	return 0, fmt.Errorf("unknown dependency scope %q", name)
+}
+
 // Dependency is one library dependency. An empty Version means the version
 // is managed (by a BOM or parent).
 type Dependency struct {

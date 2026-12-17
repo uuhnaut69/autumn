@@ -62,7 +62,7 @@
 		</dependency>
 {{- end }}
 	</dependencies>
-{{- if or .MavenPlugins .IsKotlin }}
+{{- if or .MavenPlugins .IsKotlin .AnnotationProcessors }}
 
 	<build>
 {{- if .IsKotlin }}
@@ -77,6 +77,34 @@
 {{- with .Version }}
 				<version>{{ . }}</version>
 {{- end }}
+			</plugin>
+{{- end }}
+{{- with .AnnotationProcessors }}
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>default-compile</id>
+						<phase>compile</phase>
+						<goals>
+							<goal>compile</goal>
+						</goals>
+						<configuration>
+							<annotationProcessorPaths>
+{{- range . }}
+								<path>
+									<groupId>{{ .Group }}</groupId>
+									<artifactId>{{ .Artifact }}</artifactId>
+{{- with .Version }}
+									<version>{{ . }}</version>
+{{- end }}
+								</path>
+{{- end }}
+							</annotationProcessorPaths>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 {{- end }}
 {{- if .IsKotlin }}

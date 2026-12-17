@@ -8,11 +8,11 @@ import (
 func TestEmbeddedCatalogLoads(t *testing.T) {
 	t.Parallel()
 
-	c, err := loadCatalog()
+	s, err := New()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.BootVersion == "" || len(c.Java.Versions) == 0 {
+	if c := s.catalog; c.BootVersion == "" || len(c.Java.Versions) == 0 || len(c.Dependencies) == 0 {
 		t.Errorf("catalog = %+v", c)
 	}
 }
@@ -49,5 +49,129 @@ func TestOptionsComeFromTheCatalog(t *testing.T) {
 	}
 	if !strings.Contains(s.Descriptor().Description, s.catalog.BootVersion) {
 		t.Errorf("description %q does not name the Boot version", s.Descriptor().Description)
+	}
+}
+
+// catalogWith returns a minimal valid catalog followed by a dependencies
+// section.
+func catalogWith(deps string) []byte {
+	return []byte("boot-version: 4.2.0\ndependency-management-plugin: 1.1.7\n" +
+		"java: {default: \"25\", versions: [\"17\", \"25\"]}\n" +
+		"kotlin: {version: 2.4.21, java-versions: [\"17\", \"25\"]}\n" +
+		"dependencies:\n" + deps)
+}
+
+func TestCatalogDependencies(t *testing.T) {
+	t.Parallel()
+
+	s, err := newStack(catalogWith(`
+  - id: one
+    name: One
+    category: First
+    description: The first
+    artifacts:
+      - {group: g, artifact: a}
+      - {group: g, artifact: a-test, scope: test}
+      - {group: g, artifact: a-kotlin, when: {language: kotlin}}
+      - {group: g, artifact: a-both, when: {dependencies: [one, two], build: maven}}
+    directories: [src/main/resources/static]
+    links:
+      - {group: reference, title: One docs, docs: reference/one.html}
+      - {group: guide, title: One guide, href: "https://example.org/one"}
+  - id: two
+    name: Two
+    category: Second
+    artifacts: [{group: g, artifact: b, scope: development-only}]
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	o, ok := s.Descriptor().Schema.Lookup(optionDependencies)
+	if !ok || len(o.Choices) != 2 {
+		t.Fatalf("dependencies option = %+v", o)
+	}
+	if c := o.Choices[0]; c.ID != "one" || c.Name != "One" || c.Category != "First" || c.Description != "The first" {
+		t.Errorf("first choice = %+v", c)
+	}
+	one := s.catalog.Dependencies[0]
+	if one.Artifacts[1].scope.String() != "test" || one.Artifacts[3].when["build"][0] != "maven" ||
+		len(one.Artifacts[3].when["dependencies"]) != 2 {
+		t.Errorf("one = %+v", one)
+	}
+	if got := one.Links[0].url("4.2.0"); got != "https://docs.spring.io/spring-boot/4.2.0/reference/one.html" {
+		t.Errorf("docs link = %q", got)
+	}
+	if got := one.Links[1].url("4.2.0"); got != "https://example.org/one" {
+		t.Errorf("href link = %q", got)
+	}
+}
+
+func TestCatalogDependencyValidation(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct{ deps, want string }{
+		"unknown field": {
+			"  - {id: a, name: A, category: C, color: red}\n", "field color not found",
+		},
+		"duplicate ids": {
+			"  - {id: a, name: A, category: C}\n  - {id: a, name: B, category: C}\n", `duplicate dependency "a"`,
+		},
+		"not kebab-case": {
+			"  - {id: A_b, name: A, category: C}\n", `dependency "A_b": id is not kebab-case`,
+		},
+		"no name": {
+			"  - {id: a, category: C}\n", `dependency "a": name is required`,
+		},
+		"no category": {
+			"  - {id: a, name: A}\n", `dependency "a": category is required`,
+		},
+		"unknown scope": {
+			"  - {id: a, name: A, category: C, artifacts: [{group: g, artifact: x, scope: sometimes}]}\n",
+			`unknown dependency scope "sometimes"`,
+		},
+		"artifact without coordinates": {
+			"  - {id: a, name: A, category: C, artifacts: [{group: g}]}\n", `dependency "a": artifact 1 needs a group and an artifact`,
+		},
+		"unknown layer": {
+			"  - {id: a, name: A, category: C, layers: [nope]}\n", `dependency "a": unknown layer "nope"`,
+		},
+		"bad directory": {
+			"  - {id: a, name: A, category: C, directories: [/abs]}\n", `dependency "a": directory "/abs"`,
+		},
+		"unknown link group": {
+			"  - {id: a, name: A, category: C, links: [{group: blog, title: T, href: \"https://x\"}]}\n", `dependency "a": link "T": unknown group "blog"`,
+		},
+		"link with docs and href": {
+			"  - {id: a, name: A, category: C, links: [{group: guide, title: T, href: \"https://x\", docs: y.html}]}\n", `link "T": needs exactly one of docs and href`,
+		},
+		"link with neither": {
+			"  - {id: a, name: A, category: C, links: [{group: guide, title: T}]}\n", `link "T": needs exactly one of docs and href`,
+		},
+		"selector names an unknown option": {
+			"  - {id: a, name: A, category: C, artifacts: [{group: g, artifact: x, when: {color: red}}]}\n",
+			`dependency "a": artifact g:x: unknown option "color"`,
+		},
+		"selector names an unknown value": {
+			"  - {id: a, name: A, category: C, artifacts: [{group: g, artifact: x, when: {language: scala}}]}\n",
+			`dependency "a": artifact g:x: language: unknown value "scala"`,
+		},
+		"selector names an unknown dependency": {
+			"  - {id: a, name: A, category: C, artifacts: [{group: g, artifact: x, when: {dependencies: b}}]}\n",
+			`dependencies: unknown value "b"`,
+		},
+		"selector is not a map": {
+			"  - {id: a, name: A, category: C, artifacts: [{group: g, artifact: x, when: [language]}]}\n",
+			"when: want a map of option IDs to values",
+		},
+		"selector value is a map": {
+			"  - {id: a, name: A, category: C, artifacts: [{group: g, artifact: x, when: {language: {a: b}}}]}\n",
+			"want a value or a list of values",
+		},
+	}
+	for name, tt := range tests {
+		_, err := newStack(catalogWith(tt.deps))
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%s: error = %v, want it to contain %q", name, err, tt.want)
+		}
 	}
 }

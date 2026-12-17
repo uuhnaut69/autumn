@@ -32,7 +32,10 @@ type testCase struct {
 var (
 	gradleBuild = []string{"./gradlew", "build", "--no-daemon", "--console=plain", "-q"}
 	mavenBuild  = []string{"./mvnw", "-q", "-B", "verify"}
-	cases       = []testCase{
+
+	// webDeps are the catalog entries that need no services and no files.
+	webDeps = "web,webflux,validation,actuator,devtools,configuration-processor"
+	cases   = []testCase{
 		{name: "default", command: gradleBuild},
 		{name: "gradle-groovy-java", args: []string{"--build=gradle-groovy"}, command: gradleBuild},
 		{name: "maven-java", args: []string{"--build=maven"}, command: mavenBuild},
@@ -44,6 +47,9 @@ var (
 		{name: "war-maven-java", args: []string{"--packaging=war", "--build=maven"}, command: mavenBuild},
 		{name: "war-gradle-kotlin-kotlin", args: []string{"--packaging=war", "--language=kotlin"}, command: gradleBuild},
 		{name: "war-gradle-groovy-kotlin", args: []string{"--packaging=war", "--build=gradle-groovy", "--language=kotlin"}, command: gradleBuild},
+		{name: "deps-web-gradle-java", args: []string{"--dependencies=" + webDeps}, command: gradleBuild},
+		{name: "deps-web-maven-java", args: []string{"--dependencies=" + webDeps, "--build=maven"}, command: mavenBuild},
+		{name: "deps-web-gradle-kotlin", args: []string{"--dependencies=" + webDeps, "--language=kotlin"}, command: gradleBuild},
 		{name: "yaml-config", args: []string{"--config-format=yaml"}, command: gradleBuild},
 		{name: "war-maven-kotlin", args: []string{"--packaging=war", "--build=maven", "--language=kotlin"}, command: mavenBuild},
 	}

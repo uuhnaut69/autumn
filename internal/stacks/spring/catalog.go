@@ -5,9 +5,12 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/uuhnaut69/autumn/internal/scaffold/option"
 )
 
 //go:embed catalog.yaml
@@ -25,9 +28,8 @@ type catalog struct {
 		Version      string   `yaml:"version"`
 		JavaVersions []string `yaml:"java-versions"`
 	} `yaml:"kotlin"`
+	Dependencies []*dependency `yaml:"dependencies"`
 }
-
-func loadCatalog() (*catalog, error) { return parseCatalog(catalogYAML) }
 
 // parseCatalog decodes a catalog strictly and validates it.
 func parseCatalog(doc []byte) (*catalog, error) {
@@ -60,6 +62,35 @@ func (c *catalog) validate() error {
 	for _, v := range c.Kotlin.JavaVersions {
 		if !slices.Contains(c.Java.Versions, v) {
 			errs = append(errs, fmt.Errorf("kotlin java-version %q is not among the java versions", v))
+		}
+	}
+	seen := map[string]bool{}
+	for _, d := range c.Dependencies {
+		if seen[d.ID] {
+			errs = append(errs, fmt.Errorf("duplicate dependency %q", d.ID))
+		}
+		seen[d.ID] = true
+		if err := d.validate(); err != nil {
+			errs = append(errs, fmt.Errorf("dependency %q: %w", d.ID, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// validateAgainst checks what needs the finished stack: selectors against
+// the option schema, and layers against the embedded templates.
+func (c *catalog) validateAgainst(schema option.Schema, fsys fs.FS) error {
+	var errs []error
+	for _, d := range c.Dependencies {
+		for _, a := range d.Artifacts {
+			if err := a.when.Validate(schema); err != nil {
+				errs = append(errs, fmt.Errorf("dependency %q: artifact %s:%s: %w", d.ID, a.Group, a.Artifact, err))
+			}
+		}
+		for _, l := range d.Layers {
+			if info, err := fs.Stat(fsys, dependencyLayer(l)); err != nil || !info.IsDir() {
+				errs = append(errs, fmt.Errorf("dependency %q: unknown layer %q", d.ID, l))
+			}
 		}
 	}
 	return errors.Join(errs...)
