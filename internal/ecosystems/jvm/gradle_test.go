@@ -130,3 +130,32 @@ func TestGradleLinksItsUserGuide(t *testing.T) {
 	scaffoldtest.AssertContains(t, p.Tree, "HELP.md",
 		"[Gradle user guide](https://docs.gradle.org/"+jvm.GradleVersion+"/userguide/userguide.html)")
 }
+
+func TestGradleGroovyBuildFile(t *testing.T) {
+	t.Parallel()
+
+	p := emit(t, jvm.GradleGroovy, sampleBuild())
+	scaffoldtest.AssertContains(t, p.Tree, "build.gradle",
+		"plugins {\n\tid 'java'\n\tid 'org.example.app' version '4.2.0'\n\tid 'org.example.deps' version '1.1.7'\n}",
+		"group = 'com.acme'\nversion = '1.0.0'\ndescription = 'Say \"hi\" for $5'",
+		"languageVersion = JavaLanguageVersion.of(21)",
+		"repositories {\n\tmavenCentral()\n}",
+		"\timplementation 'org.example:core'\n",
+		"\truntimeOnly 'org.example:pinned:2.0'\n",
+		"\ttestImplementation 'org.example:core-test'\n",
+		"\ttestRuntimeOnly 'org.junit.platform:junit-platform-launcher'\n",
+		"tasks.named('test') {\n\tuseJUnitPlatform()\n}",
+	)
+	scaffoldtest.AssertContains(t, p.Tree, "settings.gradle", "rootProject.name = 'demo-app'\n")
+	scaffoldtest.AssertPaths(t, p.Tree, []string{"gradlew", "gradle/wrapper/gradle-wrapper.jar", ".gitattributes"},
+		[]string{"build.gradle.kts", "settings.gradle.kts"})
+}
+
+func TestGroovyStringEscaping(t *testing.T) {
+	t.Parallel()
+
+	b := sampleBuild()
+	b.Description = "it's a \\ test\nwith ${x}"
+	p := emit(t, jvm.GradleGroovy, b)
+	scaffoldtest.AssertContains(t, p.Tree, "build.gradle", `description = 'it\'s a \\ test\nwith ${x}'`)
+}

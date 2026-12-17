@@ -19,7 +19,9 @@ func BuildSystemFor(id BuildSystemID) (BuildSystem, error) {
 	switch id {
 	case GradleKotlin:
 		return gradle{id: GradleKotlin, layer: "templates/gradle-kotlin"}, nil
-	case GradleGroovy, Maven:
+	case GradleGroovy:
+		return gradle{id: GradleGroovy, layer: "templates/gradle-groovy"}, nil
+	case Maven:
 		return nil, fmt.Errorf("jvm: build system %q is not implemented yet", id)
 	default:
 		return nil, fmt.Errorf("jvm: unknown build system %q", id)
@@ -28,7 +30,7 @@ func BuildSystemFor(id BuildSystemID) (BuildSystem, error) {
 
 // renderLayers renders the given layers of the ecosystem's templates.
 func renderLayers(layers []string, data any, p *scaffold.Project) error {
-	r, err := render.New()
+	r, err := render.New(funcs)
 	if err != nil {
 		return err
 	}

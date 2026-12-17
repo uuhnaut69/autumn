@@ -33,6 +33,7 @@ var (
 	gradleBuild = []string{"./gradlew", "build", "--no-daemon", "--console=plain", "-q"}
 	cases       = []testCase{
 		{name: "default", command: gradleBuild},
+		{name: "gradle-groovy-java", args: []string{"--build=gradle-groovy"}, command: gradleBuild},
 	}
 )
 

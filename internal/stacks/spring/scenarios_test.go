@@ -147,3 +147,21 @@ func TestDefaultProjectHelp(t *testing.T) {
 		"- [Gradle user guide](https://docs.gradle.org/",
 	)
 }
+
+func TestGradleGroovyProject(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, map[string]any{"build": "gradle-groovy"})
+	scaffoldtest.AssertPaths(t, tree,
+		[]string{"build.gradle", "settings.gradle", "gradlew", "gradle/wrapper/gradle-wrapper.jar", ".gitattributes"},
+		[]string{"build.gradle.kts", "settings.gradle.kts", "pom.xml"})
+	scaffoldtest.AssertContains(t, tree, "build.gradle",
+		"id 'org.springframework.boot' version '4.2.0'",
+		"id 'io.spring.dependency-management' version '1.1.7'",
+		"JavaLanguageVersion.of(25)",
+		"implementation 'org.springframework.boot:spring-boot-starter'",
+		"testImplementation 'org.springframework.boot:spring-boot-starter-test'",
+	)
+	scaffoldtest.AssertContains(t, tree, "settings.gradle", "rootProject.name = 'demo'")
+	scaffoldtest.AssertContains(t, tree, "HELP.md", "gradle-plugin/index.html")
+}
