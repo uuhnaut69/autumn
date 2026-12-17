@@ -109,7 +109,7 @@ This is the ordered index.
 ### Phase 4: Widen the Spring matrix
 
 - [x] Task 20: Gradle Groovy DSL build system (M)
-- [ ] Task 21: Maven build system (M)
+- [x] Task 21: Maven build system (M)
 - [ ] Task 22: Kotlin language support in Spring (M)
 - [ ] Task 23: war packaging (M)
 - [ ] Task 24: YAML config format (S)

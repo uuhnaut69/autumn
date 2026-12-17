@@ -22,7 +22,7 @@ func BuildSystemFor(id BuildSystemID) (BuildSystem, error) {
 	case GradleGroovy:
 		return gradle{id: GradleGroovy, layer: "templates/gradle-groovy"}, nil
 	case Maven:
-		return nil, fmt.Errorf("jvm: build system %q is not implemented yet", id)
+		return maven{}, nil
 	default:
 		return nil, fmt.Errorf("jvm: unknown build system %q", id)
 	}

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+{{- with .Parent }}
+	<parent>
+		<groupId>{{ .Group }}</groupId>
+		<artifactId>{{ .Artifact }}</artifactId>
+		<version>{{ .Version }}</version>
+		<relativePath/>
+	</parent>
+{{- end }}
+	<groupId>{{ .Group }}</groupId>
+	<artifactId>{{ .Artifact }}</artifactId>
+	<version>{{ .Version }}</version>
+{{- with .Name }}
+	<name>{{ xml . }}</name>
+{{- end }}
+{{- with .Description }}
+	<description>{{ xml . }}</description>
+{{- end }}
+{{- if .Parent }}
+	<!-- Empty elements stop the parent's project metadata from being inherited. -->
+	<url/>
+	<licenses>
+		<license/>
+	</licenses>
+	<developers>
+		<developer/>
+	</developers>
+	<scm>
+		<connection/>
+		<developerConnection/>
+		<tag/>
+		<url/>
+	</scm>
+{{- end }}
+{{- with .Properties }}
+	<properties>
+{{- range . }}
+		<{{ .Name }}>{{ xml .Value }}</{{ .Name }}>
+{{- end }}
+	</properties>
+{{- end }}
+	<dependencies>
+{{- range .Dependencies }}
+		<dependency>
+			<groupId>{{ .Group }}</groupId>
+			<artifactId>{{ .Artifact }}</artifactId>
+{{- with .Version }}
+			<version>{{ . }}</version>
+{{- end }}
+{{- with .MavenScope }}
+			<scope>{{ . }}</scope>
+{{- end }}
+{{- if .Optional }}
+			<optional>true</optional>
+{{- end }}
+		</dependency>
+{{- end }}
+	</dependencies>
+{{- with .MavenPlugins }}
+
+	<build>
+		<plugins>
+{{- range . }}
+			<plugin>
+				<groupId>{{ .Group }}</groupId>
+				<artifactId>{{ .Artifact }}</artifactId>
+{{- with .Version }}
+				<version>{{ . }}</version>
+{{- end }}
+			</plugin>
+{{- end }}
+		</plugins>
+	</build>
+{{- end }}
+
+</project>

@@ -2,6 +2,7 @@ package spring_test
 
 import (
 	"maps"
+	"slices"
 	"testing"
 
 	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
@@ -164,4 +165,50 @@ func TestGradleGroovyProject(t *testing.T) {
 	)
 	scaffoldtest.AssertContains(t, tree, "settings.gradle", "rootProject.name = 'demo'")
 	scaffoldtest.AssertContains(t, tree, "HELP.md", "gradle-plugin/index.html")
+}
+
+func TestMavenProject(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, map[string]any{"build": "maven", "java-version": "21"})
+	scaffoldtest.AssertPaths(t, tree,
+		[]string{"pom.xml", "mvnw", "mvnw.cmd", ".mvn/wrapper/maven-wrapper.properties"},
+		[]string{"build.gradle.kts", "build.gradle", "gradlew", "settings.gradle.kts"})
+
+	pom := scaffoldtest.Content(t, tree, "pom.xml")
+	for path, want := range map[string]string{
+		"project/parent/groupId":                  "org.springframework.boot",
+		"project/parent/artifactId":               "spring-boot-starter-parent",
+		"project/parent/version":                  "4.2.0",
+		"project/artifactId":                      "demo",
+		"project/description":                     "Demo project for Spring Boot",
+		"project/properties/java.version":         "21",
+		"project/build/plugins/plugin/groupId":    "org.springframework.boot",
+		"project/build/plugins/plugin/artifactId": "spring-boot-maven-plugin",
+	} {
+		if got := scaffoldtest.XMLText(t, pom, path); got != want {
+			t.Errorf("%s = %q, want %q", path, got, want)
+		}
+	}
+	deps := scaffoldtest.XMLTexts(t, pom, "project/dependencies/dependency/artifactId")
+	if !slices.Equal(deps, []string{"spring-boot-starter", "spring-boot-starter-test"}) {
+		t.Errorf("dependencies = %q", deps)
+	}
+	if scopes := scaffoldtest.XMLTexts(t, pom, "project/dependencies/dependency/scope"); !slices.Equal(scopes, []string{"test"}) {
+		t.Errorf("scopes = %q", scopes)
+	}
+
+	scaffoldtest.AssertContains(t, tree, ".gitignore", "### Maven ###\n")
+	scaffoldtest.AssertContains(t, tree, "HELP.md",
+		"maven-plugin/index.html",
+		"## Maven parent overrides\n",
+		"spring-boot-starter-parent",
+	)
+	scaffoldtest.AssertNotContains(t, tree, "HELP.md", "gradle-plugin")
+}
+
+func TestGradleProjectsHaveNoMavenParentNote(t *testing.T) {
+	t.Parallel()
+
+	scaffoldtest.AssertNotContains(t, generate(t, nil), "HELP.md", "Maven parent")
 }

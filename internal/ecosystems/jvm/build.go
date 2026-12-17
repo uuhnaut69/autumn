@@ -58,6 +58,22 @@ type Plugin struct {
 	ID, Version string
 }
 
+// Coordinates identify a Maven artifact.
+type Coordinates struct {
+	Group, Artifact, Version string
+}
+
+// MavenPlugin is a Maven build plugin. An empty Version means the version
+// is managed (by a parent).
+type MavenPlugin struct {
+	Group, Artifact, Version string
+}
+
+// Property is a Maven build property.
+type Property struct {
+	Name, Value string
+}
+
 // Build is the build-system-neutral model of a JVM project's build. Many
 // contributors accumulate into it; one BuildSystem then renders it.
 type Build struct {
@@ -68,10 +84,41 @@ type Build struct {
 	// JUnitPlatform runs tests on the JUnit Platform. Gradle builds then
 	// also get the platform launcher, whose version must be managed.
 	JUnitPlatform bool
+	// Parent is the Maven parent POM, if any. Gradle builds ignore it.
+	Parent *Coordinates
 
-	plugins []Plugin
-	deps    []Dependency
+	plugins      []Plugin
+	mavenPlugins []MavenPlugin
+	properties   []Property
+	deps         []Dependency
 }
+
+// AddMavenPlugin adds a Maven plugin once, by coordinates.
+func (b *Build) AddMavenPlugin(p MavenPlugin) {
+	if !slices.ContainsFunc(b.mavenPlugins, func(q MavenPlugin) bool {
+		return q.Group == p.Group && q.Artifact == p.Artifact
+	}) {
+		b.mavenPlugins = append(b.mavenPlugins, p)
+	}
+}
+
+// MavenPlugins returns the Maven plugins in insertion order.
+func (b *Build) MavenPlugins() []MavenPlugin { return slices.Clone(b.mavenPlugins) }
+
+// AddProperty sets a Maven build property; a later value replaces an
+// earlier one in place.
+func (b *Build) AddProperty(name, value string) {
+	for i := range b.properties {
+		if b.properties[i].Name == name {
+			b.properties[i].Value = value
+			return
+		}
+	}
+	b.properties = append(b.properties, Property{Name: name, Value: value})
+}
+
+// Properties returns the Maven properties in insertion order.
+func (b *Build) Properties() []Property { return slices.Clone(b.properties) }
 
 // AddPlugin adds a Gradle plugin once, by ID.
 func (b *Build) AddPlugin(p Plugin) {

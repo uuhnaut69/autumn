@@ -54,7 +54,7 @@ func (s *Stack) Descriptor() scaffold.Descriptor {
 			jvm.ArtifactOption(),
 			jvm.PackageOption(),
 			jvm.ProjectVersionOption(),
-			jvm.BuildOption(jvm.GradleKotlin, jvm.GradleGroovy),
+			jvm.BuildOption(jvm.GradleKotlin, jvm.GradleGroovy, jvm.Maven),
 			jvm.LanguageOption(jvm.Java),
 			jvm.JavaVersionOption(s.catalog.Java.Default, s.catalog.Java.Versions),
 			{
