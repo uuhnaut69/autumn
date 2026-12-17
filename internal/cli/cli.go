@@ -54,6 +54,11 @@ type Streams struct {
 // Env holds what a run depends on besides its arguments and streams.
 type Env struct {
 	Generator *scaffold.Generator
+	// Prompter asks for options not given as flags; nil never prompts.
+	Prompter Prompter
+	// Interactive reports whether the streams allow prompting; nil means
+	// they do not.
+	Interactive func(Streams) bool
 }
 
 // Run parses args (without the program name), executes autumn with the
@@ -64,7 +69,7 @@ func Run(ctx context.Context, args []string, streams Streams) int {
 		_, _ = fmt.Fprintf(streams.Err, "%s: %v\n", name, err)
 		return ExitError
 	}
-	return runWith(ctx, Env{Generator: g}, args, streams)
+	return runWith(ctx, Env{Generator: g, Prompter: newHuhPrompter(streams), Interactive: interactive}, args, streams)
 }
 
 func runWith(ctx context.Context, env Env, args []string, streams Streams) int {

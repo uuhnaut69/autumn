@@ -86,6 +86,11 @@ linters:
               desc: stacks are registered by the app, never the reverse
             - pkg: "github.com/uuhnaut69/autumn/internal/cli"
               desc: stacks never know the CLI
+        prompt-library:
+          files: ["$all", "!**/internal/cli/prompt_huh.go"]
+          deny:
+            - pkg: "charm.land/huh"
+              desc: the huh adapter lives in internal/cli/prompt_huh.go only
         cli:
           files: ["**/internal/cli/**"]
           deny:

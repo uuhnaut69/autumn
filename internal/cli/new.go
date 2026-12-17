@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/uuhnaut69/autumn/internal/scaffold"
+	"github.com/uuhnaut69/autumn/internal/scaffold/option"
 	"github.com/uuhnaut69/autumn/internal/scaffold/write"
 )
 
@@ -95,6 +96,7 @@ func runNew(ctx context.Context, env Env, streams Streams, req newRequest) error
 	res, err := env.Generator.Generate(ctx, scaffold.Request{
 		Stack:  req.stack.ID,
 		Values: req.provided,
+		Asker:  askerFor(env, streams, req.noInput),
 	})
 	if err != nil {
 		return err
@@ -115,6 +117,15 @@ func runNew(ctx context.Context, env Env, streams Streams, req newRequest) error
 		return err
 	}
 	return printSummary(streams, res.Project, dir)
+}
+
+// askerFor returns the asker for options not given as flags, or nil when
+// the run must not prompt: --no-input, no prompter, or no terminal.
+func askerFor(env Env, streams Streams, noInput bool) option.Asker {
+	if noInput || env.Prompter == nil || env.Interactive == nil || !env.Interactive(streams) {
+		return nil
+	}
+	return asker{p: env.Prompter}
 }
 
 // printSummary tells the user what was created and what to do next.
