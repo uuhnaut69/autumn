@@ -89,7 +89,7 @@ This is the ordered index.
 - [x] Task 8: `autumn new <stack>`: commands and flags generated from the schema (M)
 - [x] Task 9: Architecture guard: depguard rules and a dependency-rule test (S)
 - [x] Task 10: `autumn describe <stack>` and per-stack help (S)
-- [ ] Task 11: `scaffoldtest`: conformance suite and assertion helpers (M)
+- [x] Task 11: `scaffoldtest`: conformance suite and assertion helpers (M)
 
 ### Checkpoint B: CLI drives the fake stack; the architecture is enforced
 
