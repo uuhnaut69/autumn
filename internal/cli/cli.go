@@ -3,15 +3,23 @@
 // Run is the real entrypoint: it receives its arguments and I/O streams
 // explicitly and returns an exit code, so it can be tested in-process.
 // Only cmd/autumn touches os.Args, os.Stdout or os.Exit.
+//
+// The CLI is an adapter over the scaffold engine: it derives commands,
+// flags, help and prompts from each stack's option schema and never names a
+// concrete stack.
 package cli
 
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 
+	"github.com/spf13/cobra"
+
+	"github.com/uuhnaut69/autumn/internal/app"
+	"github.com/uuhnaut69/autumn/internal/scaffold"
+	"github.com/uuhnaut69/autumn/internal/scaffold/option"
 	"github.com/uuhnaut69/autumn/internal/version"
 )
 
@@ -42,38 +50,44 @@ type Streams struct {
 	Err io.Writer // diagnostics, logs and usage
 }
 
-// Run parses args (without the program name), executes autumn and returns
-// the process exit code.
+// Env holds what a run depends on besides its arguments and streams.
+type Env struct {
+	Generator *scaffold.Generator
+}
+
+// Run parses args (without the program name), executes autumn with the
+// production stacks and facets, and returns the process exit code.
 func Run(ctx context.Context, args []string, streams Streams) int {
-	fs := flag.NewFlagSet(name, flag.ContinueOnError)
-	fs.SetOutput(streams.Err)
-	fs.Usage = func() { usage(fs) }
-
-	showVersion := fs.Bool("version", false, "print version and exit")
-
-	if err := fs.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return ExitOK
-		}
-		// flag has already printed the error and usage.
-		return ExitUsage
+	g, err := app.New()
+	if err != nil {
+		_, _ = fmt.Fprintf(streams.Err, "%s: %v\n", name, err)
+		return ExitError
 	}
+	return runWith(ctx, Env{Generator: g}, args, streams)
+}
 
-	if *showVersion {
-		_, _ = fmt.Fprintf(streams.Out, "%s %s\n", name, version.String())
-		return ExitOK
+func runWith(ctx context.Context, env Env, args []string, streams Streams) int {
+	root := newRootCmd(env, streams)
+	root.SetArgs(args)
+	cmd, err := root.ExecuteContextC(ctx)
+	if err == nil {
+		err = ctx.Err()
 	}
+	return report(cmd, err, streams)
+}
 
-	err := execute(ctx, fs, streams)
-	var uerr *usageError
+// report prints err and maps it to an exit code.
+func report(cmd *cobra.Command, err error, streams Streams) int {
 	switch {
 	case err == nil:
 		return ExitOK
 	case errors.Is(err, context.Canceled):
 		return ExitInterrupted
-	case errors.As(err, &uerr):
+	case isUsage(err):
 		_, _ = fmt.Fprintf(streams.Err, "%s: %v\n\n", name, err)
-		fs.Usage()
+		if cmd != nil {
+			_, _ = io.WriteString(streams.Err, cmd.UsageString())
+		}
 		return ExitUsage
 	default:
 		_, _ = fmt.Fprintf(streams.Err, "%s: %v\n", name, err)
@@ -81,21 +95,63 @@ func Run(ctx context.Context, args []string, streams Streams) int {
 	}
 }
 
-// execute dispatches to the requested command. Commands will be added here.
-func execute(ctx context.Context, fs *flag.FlagSet, _ Streams) error {
-	if err := ctx.Err(); err != nil {
-		return err
+func isUsage(err error) bool {
+	if _, ok := errors.AsType[*usageError](err); ok {
+		return true
 	}
-
-	if fs.NArg() == 0 {
-		fs.Usage()
-		return nil
+	if _, ok := errors.AsType[*option.ValidationError](err); ok {
+		return true
 	}
-	return newUsageError("unknown command %q", fs.Arg(0))
+	_, ok := errors.AsType[*scaffold.UnknownStackError](err)
+	return ok
 }
 
-func usage(fs *flag.FlagSet) {
-	out := fs.Output()
-	_, _ = fmt.Fprintf(out, "Usage: %s [flags] <command>\n\nFlags:\n", name)
-	fs.PrintDefaults()
+func newRootCmd(env Env, streams Streams) *cobra.Command {
+	var showVersion bool
+	root := &cobra.Command{
+		Use:           name,
+		Short:         "Scaffold ready-to-build application projects from templates",
+		SilenceErrors: true,
+		SilenceUsage:  true,
+		Args: func(_ *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				return newUsageError("unknown command %q", args[0])
+			}
+			return nil
+		},
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if showVersion {
+				_, err := fmt.Fprintf(streams.Out, "%s %s\n", name, version.String())
+				return err
+			}
+			return cmd.Help()
+		},
+	}
+	root.Flags().BoolVar(&showVersion, "version", false, "print version and exit")
+
+	// Program output (listings, completion scripts) goes to Out; help and
+	// usage go to Err.
+	root.SetIn(streams.In)
+	root.SetOut(streams.Out)
+	root.SetErr(streams.Err)
+	defaultHelp := root.HelpFunc()
+	root.SetHelpFunc(func(c *cobra.Command, args []string) {
+		c.SetOut(streams.Err)
+		defer c.SetOut(nil)
+		defaultHelp(c, args)
+	})
+	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
+		return &usageError{msg: err.Error()}
+	})
+
+	root.AddCommand(newListCmd(env, streams))
+	return root
+}
+
+// noArgs rejects positional arguments as a usage error.
+func noArgs(_ *cobra.Command, args []string) error {
+	if len(args) > 0 {
+		return newUsageError("unexpected argument %q", args[0])
+	}
+	return nil
 }

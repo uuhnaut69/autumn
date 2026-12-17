@@ -85,7 +85,7 @@ This is the ordered index.
 
 ### Phase 2: CLI on the engine
 
-- [ ] Task 7: Move the CLI to cobra, add the `app` composition root and `autumn list` (M)
+- [x] Task 7: Move the CLI to cobra, add the `app` composition root and `autumn list` (M)
 - [ ] Task 8: `autumn new <stack>`: commands and flags generated from the schema (M)
 - [ ] Task 9: Architecture guard: depguard rules and a dependency-rule test (S)
 - [ ] Task 10: `autumn describe <stack>` and per-stack help (S)
