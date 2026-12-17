@@ -3,6 +3,7 @@
 package app
 
 import (
+	"github.com/uuhnaut69/autumn/internal/facets/compose"
 	"github.com/uuhnaut69/autumn/internal/facets/gitignore"
 	"github.com/uuhnaut69/autumn/internal/facets/helpdoc"
 	"github.com/uuhnaut69/autumn/internal/scaffold"
@@ -20,6 +21,7 @@ func New() (*scaffold.Generator, error) {
 		return nil, err
 	}
 	return scaffold.NewGenerator(registry,
+		compose.New(),
 		gitignore.New(),
 		helpdoc.New(),
 	)
