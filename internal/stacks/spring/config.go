@@ -21,6 +21,13 @@ type config struct {
 	Packaging                string
 	ConfigFormat             string
 	BootVersion              string
+
+	// DependencyManagementVersion is the Gradle dependency-management
+	// plugin version.
+	DependencyManagementVersion string
+
+	// build accumulates the build model; the buildFile contributor emits it.
+	build *jvm.Build
 }
 
 func newConfig(in option.Values, c *catalog) (*config, error) {
@@ -29,7 +36,7 @@ func newConfig(in option.Values, c *catalog) (*config, error) {
 		return nil, err
 	}
 	pkg := in.String(jvm.OptionPackage)
-	return &config{
+	cfg := &config{
 		Name:         in.String(scaffold.OptionName),
 		Description:  in.String(scaffold.OptionDescription),
 		Group:        in.String(jvm.OptionGroup),
@@ -44,5 +51,17 @@ func newConfig(in option.Values, c *catalog) (*config, error) {
 		Packaging:    in.String(optionPackaging),
 		ConfigFormat: in.String(optionConfigFormat),
 		BootVersion:  c.BootVersion,
-	}, nil
+
+		DependencyManagementVersion: c.DependencyManagementPlugin,
+	}
+	cfg.build = &jvm.Build{
+		Group:       cfg.Group,
+		Artifact:    cfg.Artifact,
+		Version:     cfg.Version,
+		Name:        cfg.Name,
+		Description: cfg.Description,
+		JavaVersion: cfg.JavaVersion,
+		Language:    lang.ID,
+	}
+	return cfg, nil
 }

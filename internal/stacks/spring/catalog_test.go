@@ -21,9 +21,9 @@ func TestCatalogIsDecodedStrictly(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]string{
-		"unknown field":       "boot-version: 4.2.0\njava: {default: \"25\", versions: [\"25\"]}\nbogus: 1\n",
+		"unknown field":       "boot-version: 4.2.0\ndependency-management-plugin: 1.1.7\njava: {default: \"25\", versions: [\"25\"]}\nbogus: 1\n",
 		"no boot version":     "java: {default: \"25\", versions: [\"25\"]}\n",
-		"default not offered": "boot-version: 4.2.0\njava: {default: \"21\", versions: [\"25\"]}\n",
+		"default not offered": "boot-version: 4.2.0\ndependency-management-plugin: 1.1.7\njava: {default: \"21\", versions: [\"25\"]}\n",
 		"not yaml":            "{",
 	}
 	for name, doc := range tests {
@@ -31,7 +31,7 @@ func TestCatalogIsDecodedStrictly(t *testing.T) {
 			t.Errorf("%s: accepted", name)
 		}
 	}
-	if _, err := parseCatalog([]byte("boot-version: 4.2.0\njava: {default: \"25\", versions: [\"17\", \"25\"]}\n")); err != nil {
+	if _, err := parseCatalog([]byte("boot-version: 4.2.0\ndependency-management-plugin: 1.1.7\njava: {default: \"25\", versions: [\"17\", \"25\"]}\n")); err != nil {
 		t.Errorf("valid catalog rejected: %v", err)
 	}
 }

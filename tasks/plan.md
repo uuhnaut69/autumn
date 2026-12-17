@@ -99,7 +99,7 @@ This is the ordered index.
 - [x] Task 13: Vendored Maven and Gradle wrappers and the update script (M)
 - [x] Task 14: `jvm`: Build model and the Gradle Kotlin DSL build system (M)
 - [x] Task 15: `spring` stack skeleton: descriptor, catalog, source layers (M)
-- [ ] Task 16: `spring` build file: the default project is complete (S)
+- [x] Task 16: `spring` build file: the default project is complete (S)
 - [ ] Task 17: `make e2e` harness, with the default project building on JDK 25 (S)
 - [ ] Task 18: `gitignore` facet, with jvm and Spring opting in (M)
 - [ ] Task 19: `helpdoc` facet, with Spring's base HELP.md (M)

@@ -3,6 +3,9 @@
 # pinned version. Decoded strictly: unknown fields are errors.
 boot-version: 4.2.0
 
+# Gradle plugin that imports the Boot BOM (io.spring.dependency-management).
+dependency-management-plugin: 1.1.7
+
 java:
   default: "25"
   versions: ["17", "21", "25", "27"]

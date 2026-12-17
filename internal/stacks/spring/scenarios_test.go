@@ -79,3 +79,37 @@ func TestApplicationNameIsEscapedForProperties(t *testing.T) {
 	scaffoldtest.AssertContains(t, tree, "src/main/resources/application.properties", "spring.application.name=Demo App: v2\n")
 	scaffoldtest.AssertPaths(t, tree, []string{"src/main/java/com/example/demo/DemoAppV2Application.java"}, nil)
 }
+
+func TestDefaultProjectBuild(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, nil)
+	scaffoldtest.AssertPaths(t, tree, []string{
+		"build.gradle.kts",
+		"settings.gradle.kts",
+		"gradlew",
+		"gradlew.bat",
+		"gradle/wrapper/gradle-wrapper.jar",
+		"gradle/wrapper/gradle-wrapper.properties",
+	}, []string{"pom.xml", "build.gradle"})
+	scaffoldtest.AssertContains(t, tree, "build.gradle.kts",
+		`id("org.springframework.boot") version "4.2.0"`,
+		`id("io.spring.dependency-management") version "1.1.7"`,
+		`group = "com.example"`,
+		`version = "0.0.1-SNAPSHOT"`,
+		`description = "Demo project for Spring Boot"`,
+		"JavaLanguageVersion.of(25)",
+		`implementation("org.springframework.boot:spring-boot-starter")`,
+		`testImplementation("org.springframework.boot:spring-boot-starter-test")`,
+		`testRuntimeOnly("org.junit.platform:junit-platform-launcher")`,
+		"useJUnitPlatform()",
+	)
+	scaffoldtest.AssertContains(t, tree, "settings.gradle.kts", `rootProject.name = "demo"`)
+}
+
+func TestJavaVersionSetsTheToolchain(t *testing.T) {
+	t.Parallel()
+
+	tree := generate(t, map[string]any{"java-version": "21"})
+	scaffoldtest.AssertContains(t, tree, "build.gradle.kts", "JavaLanguageVersion.of(21)")
+}
