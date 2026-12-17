@@ -283,3 +283,65 @@ func TestProductionRunDoesNotPromptOnBuffers(t *testing.T) {
 		t.Error("a regular file counts as a terminal")
 	}
 }
+
+// nonEmptyDirIn makes a non-empty directory named name in dir.
+func nonEmptyDirIn(t *testing.T, dir, name string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(dir, name), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name, "mine.txt"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// When the target directory comes from --name, a non-empty one is refused
+// before any question is asked. Not parallel: it changes the working
+// directory.
+func TestNameFlagNamingANonEmptyDirectoryFailsBeforePrompting(t *testing.T) {
+	cwd := t.TempDir()
+	t.Chdir(cwd)
+	nonEmptyDirIn(t, cwd, "taken")
+
+	p := newFakePrompter(t, nil)
+	r := runInteractive(t, p, true, "new", "fake", "--name=taken")
+	if r.code != cli.ExitError || !strings.Contains(r.stderr, "not empty") {
+		t.Errorf("got %+v", r)
+	}
+	if len(p.asked) != 0 {
+		t.Errorf("asked %q before refusing the target", p.asked)
+	}
+}
+
+// When the target directory comes from the prompted name, the prompt
+// refuses a name that points at a non-empty directory, so the user can
+// pick another before answering the rest. Not parallel: it changes the
+// working directory.
+func TestPromptedNameRefusesANonEmptyDirectory(t *testing.T) {
+	cwd := t.TempDir()
+	t.Chdir(cwd)
+	nonEmptyDirIn(t, cwd, "taken")
+
+	for _, tt := range []struct {
+		desc     string
+		args     []string
+		wantFail bool
+	}{
+		{"name is the target", []string{"new", "fake"}, true},
+		{"dry run writes nothing", []string{"new", "fake", "--dry-run"}, false},
+	} {
+		p := newFakePrompter(t, map[string]any{"Project name": "demo"})
+		runInteractive(t, p, true, tt.args...)
+		validate := p.validates["Project name"]
+		if validate == nil {
+			t.Fatalf("%s: the name was not prompted", tt.desc)
+		}
+		err := validate("taken")
+		if (err != nil) != tt.wantFail {
+			t.Errorf("%s: validate(\"taken\") = %v, want failure %v", tt.desc, err, tt.wantFail)
+		}
+		if err := validate("free"); err != nil {
+			t.Errorf("%s: validate(\"free\") = %v", tt.desc, err)
+		}
+	}
+}

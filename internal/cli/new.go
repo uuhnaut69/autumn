@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -87,16 +88,29 @@ func runNew(ctx context.Context, env Env, streams Streams, req newRequest) error
 		}
 		req.provided[scaffold.OptionName] = filepath.Base(abs)
 	}
-	if req.dir != "" && !req.dryRun {
+	// Refuse an unusable target before generating or prompting. When the
+	// target comes from the project name, a prompted name is checked as it
+	// is typed.
+	var checkName func(string) error
+	switch {
+	case req.dryRun:
+	case req.dir != "":
 		if err := write.Check(req.dir); err != nil {
 			return err
+		}
+	default:
+		checkName = refuseNonEmpty
+		if name, ok := req.provided[scaffold.OptionName].(string); ok {
+			if err := checkName(name); err != nil {
+				return err
+			}
 		}
 	}
 
 	res, err := env.Generator.Generate(ctx, scaffold.Request{
 		Stack:  req.stack.ID,
 		Values: req.provided,
-		Asker:  askerFor(env, streams, req.noInput),
+		Asker:  askerFor(env, streams, req.noInput, checkName),
 	})
 	if err != nil {
 		return err
@@ -119,13 +133,24 @@ func runNew(ctx context.Context, env Env, streams Streams, req newRequest) error
 	return printSummary(streams, res.Project, dir)
 }
 
+// refuseNonEmpty reports a project name that names an existing non-empty
+// directory. Other problems with the name are left to its validator, and
+// the final write checks the target again.
+func refuseNonEmpty(name string) error {
+	if err := write.Check(name); errors.Is(err, write.ErrTargetNotEmpty) {
+		return err
+	}
+	return nil
+}
+
 // askerFor returns the asker for options not given as flags, or nil when
 // the run must not prompt: --no-input, no prompter, or no terminal.
-func askerFor(env Env, streams Streams, noInput bool) option.Asker {
+// checkName, when set, also runs on a prompted project name.
+func askerFor(env Env, streams Streams, noInput bool, checkName func(string) error) option.Asker {
 	if noInput || env.Prompter == nil || env.Interactive == nil || !env.Interactive(streams) {
 		return nil
 	}
-	return asker{p: env.Prompter}
+	return asker{p: env.Prompter, checkName: checkName}
 }
 
 // printSummary tells the user what was created and what to do next.

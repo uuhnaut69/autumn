@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/uuhnaut69/autumn/internal/scaffold"
 	"github.com/uuhnaut69/autumn/internal/scaffold/option"
 )
 
@@ -37,14 +38,22 @@ type Prompter interface {
 // asker adapts a Prompter to option.Asker: strings become text inputs
 // that run the option's validator, bools confirmations, enums selects and
 // multi-enums multi-selects whose labels carry the choice's category.
-type asker struct{ p Prompter }
+// checkName, when set, also runs on the project name answer.
+type asker struct {
+	p         Prompter
+	checkName func(string) error
+}
 
 func (a asker) Ask(ctx context.Context, opt option.Option, def any) (any, error) {
 	q := Question{Title: opt.Label(), Description: opt.Description}
 	switch opt.Kind {
 	case option.String:
 		s, _ := def.(string)
-		return a.p.Input(ctx, q, s, textValidator(opt))
+		validate := textValidator(opt)
+		if opt.ID == scaffold.OptionName && a.checkName != nil {
+			validate = both(validate, a.checkName)
+		}
+		return a.p.Input(ctx, q, s, validate)
 	case option.Bool:
 		b, _ := def.(bool)
 		return a.p.Confirm(ctx, q, b)
@@ -76,6 +85,16 @@ func textValidator(opt option.Option) func(string) error {
 			return opt.Validate(s)
 		}
 		return nil
+	}
+}
+
+// both returns a validator that runs first, then second.
+func both(first, second func(string) error) func(string) error {
+	return func(s string) error {
+		if err := first(s); err != nil {
+			return err
+		}
+		return second(s)
 	}
 }
 
