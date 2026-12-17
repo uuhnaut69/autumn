@@ -284,3 +284,25 @@ func TestNewInterruptedAfterWritingSucceeds(t *testing.T) {
 		t.Errorf("project missing: %v", err)
 	}
 }
+
+// The summary names the directory only when it differs from the project
+// name. Not parallel: it changes the working directory.
+func TestNewSummaryNamesTheDirectoryOnlyWhenItDiffers(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	for _, tt := range []struct {
+		args      []string
+		wantFirst string
+	}{
+		{[]string{"new", "fake", "--no-input", "--name=demo"}, "Created demo ("},
+		{[]string{"new", "fake", "dir", "--no-input", "--name=custom"}, "Created custom in dir ("},
+	} {
+		r := run(t, fakeGenerator(t), tt.args...)
+		if r.code != cli.ExitOK {
+			t.Fatalf("%q: exit %d, stderr %q", tt.args, r.code, r.stderr)
+		}
+		if !strings.HasPrefix(r.stderr, tt.wantFirst) {
+			t.Errorf("%q: summary = %q, want it to start with %q", tt.args, r.stderr, tt.wantFirst)
+		}
+	}
+}

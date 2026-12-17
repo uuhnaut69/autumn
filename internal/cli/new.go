@@ -159,8 +159,12 @@ func printSummary(streams Streams, p *scaffold.Project, dir string) error {
 	if _, ok := p.Tree.File("HELP.md"); ok {
 		steps += "  read HELP.md\n"
 	}
-	_, err := fmt.Fprintf(streams.Err, "Created %s in %s (%d files).\n\nNext steps:\n%s",
-		p.Name, dir, p.Tree.Len(), steps)
+	where := ""
+	if dir != p.Name {
+		where = " in " + dir
+	}
+	_, err := fmt.Fprintf(streams.Err, "Created %s%s (%d files).\n\nNext steps:\n%s",
+		p.Name, where, p.Tree.Len(), steps)
 	return err
 }
 
