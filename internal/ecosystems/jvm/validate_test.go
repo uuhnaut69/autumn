@@ -130,3 +130,25 @@ func TestClassName(t *testing.T) {
 		}
 	}
 }
+
+func TestDeriveArtifact(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct{ name, want string }{
+		{"demo", "demo"},
+		{"MyApp", "MyApp"},
+		{"demo-app.core", "demo-app.core"},
+		{"My App", "My-App"},
+		{"  hello,   world!  ", "hello-world"},
+		{"a..b", "a.b"},
+		{".hidden-", "hidden"},
+		{"café", "caf"},
+		{"日本", "日本"}, // nothing usable: left as is, so validation names it
+	}
+	for _, tt := range tests {
+		got := jvm.DeriveArtifact(tt.name)
+		if got != tt.want {
+			t.Errorf("DeriveArtifact(%q) = %q, want %q", tt.name, got, tt.want)
+		}
+	}
+}

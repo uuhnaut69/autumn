@@ -33,11 +33,12 @@ func GroupOption() option.Option {
 }
 
 // ArtifactOption is the Maven artifact ID, derived from the project name.
+// A value given by the user is validated as it is, never rewritten.
 func ArtifactOption() option.Option {
 	return option.Option{
-		ID: OptionArtifact, Title: "Artifact", Description: "Artifact ID (defaults to the project name)",
+		ID: OptionArtifact, Title: "Artifact", Description: "Artifact ID (defaults to the project name, sanitized)",
 		Kind: option.String, Required: true,
-		Derive:   func(v option.Values) any { return v.String(scaffold.OptionName) },
+		Derive:   func(v option.Values) any { return DeriveArtifact(v.String(scaffold.OptionName)) },
 		Validate: stringRule(ValidateCoordinate),
 	}
 }

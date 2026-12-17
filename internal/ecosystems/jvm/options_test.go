@@ -97,3 +97,18 @@ func TestBuildSystemNames(t *testing.T) {
 		}
 	}
 }
+
+func TestArtifactDefaultIsTheSanitizedName(t *testing.T) {
+	t.Parallel()
+
+	v, err := option.Resolve(t.Context(), schema(), map[string]any{"name": "My App"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v.String(jvm.OptionArtifact); got != "My-App" {
+		t.Errorf("artifact = %q, want %q", got, "My-App")
+	}
+	if got := v.String(jvm.OptionPackage); got != "com.example.myapp" {
+		t.Errorf("package = %q, want %q", got, "com.example.myapp")
+	}
+}

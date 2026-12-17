@@ -30,6 +30,8 @@ var (
 	identifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	coordinate = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
 	version    = regexp.MustCompile(`^[A-Za-z0-9_.+-]+$`)
+
+	invalidCoordinateRun = regexp.MustCompile(`[^A-Za-z0-9_.-]+`)
 )
 
 // ValidatePackage reports whether s is a package name usable from both Java
@@ -67,6 +69,27 @@ func ValidateVersion(s string) error {
 		return fmt.Errorf("%q is not a valid version (ASCII letters, digits, ., _, + and -)", s)
 	}
 	return nil
+}
+
+// DeriveArtifact builds an artifact ID from a project name. A name that is
+// already a valid coordinate is kept as it is. Otherwise each run of other
+// characters becomes "-", empty "."-separated segments are dropped, and "-"
+// is trimmed from each segment's ends. When nothing usable is left the name
+// is returned unchanged, so validation reports it.
+func DeriveArtifact(name string) string {
+	if ValidateCoordinate(name) == nil {
+		return name
+	}
+	var segs []string
+	for seg := range strings.SplitSeq(invalidCoordinateRun.ReplaceAllString(name, "-"), ".") {
+		if seg = strings.Trim(seg, "-"); seg != "" {
+			segs = append(segs, seg)
+		}
+	}
+	if len(segs) == 0 {
+		return name
+	}
+	return strings.Join(segs, ".")
 }
 
 // DerivePackage builds a package name from a group and an artifact ID.

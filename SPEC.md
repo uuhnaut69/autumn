@@ -215,7 +215,7 @@ added. Flags carry the option IDs:
 | `name` | positional `[directory]` basename | scaffold |
 | `description` | `Demo project for Spring Boot` | scaffold |
 | `group` | `com.example` | jvm |
-| `artifact` | `name` | jvm |
+| `artifact` | `name`, sanitized | jvm |
 | `package` | `<group>.<artifact>`, sanitized | jvm |
 | `project-version` | `0.0.1-SNAPSHOT` | jvm |
 | `build` | `gradle-kotlin`, `gradle-groovy`, `maven` | jvm |
