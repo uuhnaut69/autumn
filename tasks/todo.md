@@ -554,7 +554,7 @@ link for 4.2.0; the section bodies come from Spring's `help/` templates.
 
 ## Checkpoint C: `autumn new spring demo` builds (spec success criterion 1)
 
-- [ ] `make check` and `make e2e` pass
+- [x] `make check` and `make e2e` pass
 - [ ] Manual: `./bin/autumn new spring /tmp/demo --no-input && cd /tmp/demo && ./gradlew build`
 - [ ] `autumn describe spring` and `autumn new spring --help` read well
 
@@ -692,7 +692,7 @@ Add the `YAMLValue(t, content, "spring.application.name")` assertion helper.
 
 ## Checkpoint D: Every build × language × packaging combination builds (spec success criterion 2)
 
-- [ ] `make check` and `make e2e` pass (12 build rows plus the YAML row)
+- [x] `make check` and `make e2e` pass (12 build rows plus the YAML row)
 
 ---
 
@@ -837,7 +837,7 @@ Testcontainers mapping in the catalog (test artifacts with
 
 ## Checkpoint E: Catalog complete (spec success criteria 3, 4 and 5)
 
-- [ ] `make check` and `make e2e` pass
+- [x] `make check` and `make e2e` pass
 - [ ] `go test -cover ./internal/scaffold/... ./internal/facets/... ./internal/ecosystems/...` reports at least 85% each
 
 ---
@@ -900,7 +900,7 @@ inputs that run the option's validator.
 
 ## Checkpoint F: V1 complete
 
-- [ ] All 15 spec success criteria checked one by one
-- [ ] `make check` and `make e2e` pass
-- [ ] The repository holds no generated-output snapshots
+- [x] All 15 spec success criteria checked one by one
+- [x] `make check` and `make e2e` pass
+- [x] The repository holds no generated-output snapshots
 - [ ] Single PR opened from `feat/scaffold-engine-spring` for human review
